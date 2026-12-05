@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import outline from "@/assets/singapore-outline.json";
@@ -14,6 +14,8 @@ const point = ref(props.value?.point || null);
 const label = ref(props.value?.label || "");
 const radius = ref(props.value?.radius || 3);
 const region = ref("anywhere");
+const mode = ref("map");
+watch(mode, async (value) => { if (value === "map") { await nextTick(); map?.invalidateSize(); } });
 const tilesUnavailable = ref(false);
 const matches = computed(() => {
 	const terms = normalizeSearch(query.value).split(" ").filter(Boolean);
@@ -32,6 +34,7 @@ function choose(place, pan = false) {
 	point.value = { lat: place.lat, lng: place.lng };
 	label.value = place.label || "Dropped pin";
 	if (pan) {
+		map.stop();
 		query.value = "";
 		updateLayers();
 		map.fitBounds(circle.getBounds(), { maxZoom: 15, padding: [22, 22], animate: false });
@@ -40,7 +43,7 @@ function choose(place, pan = false) {
 onMounted(() => {
 	dialog.value.showModal();
 	const start = point.value || { lat: 1.3521, lng: 103.8198 };
-	map = L.map(surface.value, { minZoom: 10, maxZoom: 17, scrollWheelZoom: false })
+	map = L.map(surface.value, { minZoom: 10, maxZoom: 17, scrollWheelZoom: false, zoomAnimation: false })
 		.setView([start.lat, start.lng], point.value ? 13 : 11);
 	// Natural Earth coastline keeps map picking usable if the optional tiles fail.
 	const pane = map.createPane("outline");
@@ -78,42 +81,57 @@ function applyRegion() {
 </script>
 
 <template>
-	<dialog ref="dialog" aria-labelledby="map-picker-title" class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-2xl overflow-auto rounded-[28px] border-4 border-black bg-white p-4 text-[#1f1b2c] shadow-[8px_8px_0_#1f1b2c] backdrop:bg-black/45 sm:p-6" @close="emit('close')">
-		<div class="mb-3 flex items-start justify-between gap-4">
-			<div>
-				<h2 id="map-picker-title" class="font-serif text-2xl font-bold">Pick an area</h2>
-				<p class="text-sm">Tap the map or choose a place from the current listings.</p>
+	<dialog ref="dialog" aria-labelledby="map-picker-title" class="area-dialog m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-auto rounded-[20px] border-2 border-black bg-white p-3 text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] backdrop:bg-black/45 sm:p-5" @close="emit('close')">
+		<div class="flex items-center justify-between gap-2">
+			<h2 id="map-picker-title" class="font-serif text-2xl font-bold">Pick an area</h2>
+			<button type="button" class="area-control px-2 underline underline-offset-4" autofocus @click="close">Close</button>
+		</div>
+		<div class="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-[#1f1b2c]/5 p-1" role="group" aria-label="Area selection method">
+			<button type="button" class="area-control" :class="{ 'bg-[#ffe066]': mode === 'map' }" :aria-pressed="mode === 'map'" @click="mode = 'map'">Map</button>
+			<button type="button" class="area-control" :class="{ 'bg-[#ffe066]': mode === 'regions' }" :aria-pressed="mode === 'regions'" @click="mode = 'regions'">Regions</button>
+		</div>
+		<div v-show="mode === 'map'" class="space-y-2">
+			<form class="space-y-1" @submit.prevent="matches.length && choose(matches[0], true)">
+				<label class="block text-sm font-semibold" for="map-place-search">Find a venue or MRT</label>
+				<input id="map-place-search" v-model="query" type="search" placeholder="e.g. Bugis" class="area-control w-full border border-[#1f1b2c]/40 px-2 text-base" />
+				<ul v-if="matches.length" class="max-h-32 divide-y overflow-auto rounded-lg border border-black/20">
+					<li v-for="place in matches" :key="place.label"><button type="button" class="area-control w-full !justify-start px-2 text-left hover:bg-[#ffe066]/30" @click="choose(place, true)">{{ place.label }}</button></li>
+				</ul>
+				<p v-else-if="query.trim()" class="text-sm">No places match. Drop a pin or switch to Regions.</p>
+			</form>
+			<div ref="surface" class="area-map isolate h-[clamp(164px,28dvh,240px)] w-full rounded-lg border border-[#1f1b2c]/40 sm:h-72" role="region" aria-label="Interactive map of Singapore" />
+			<p v-if="tilesUnavailable" class="text-sm text-[#1f1b2c]/75" role="status">Street tiles unavailable. Showing the island outline and event locations.</p>
+			<p class="break-words text-sm font-semibold" aria-live="polite">{{ label || "Tap the map to drop a pin." }}</p>
+			<div class="grid grid-cols-[auto_1fr] items-center gap-2">
+				<label class="flex items-center gap-1 text-sm font-semibold">Radius
+					<select v-model.number="radius" class="area-control border border-[#1f1b2c]/40 px-1 text-base">
+						<option :value="1">1 km</option><option :value="3">3 km</option><option :value="5">5 km</option><option :value="10">10 km</option>
+					</select>
+				</label>
+				<button type="button" :disabled="!point" class="area-control bg-[#ffe066] px-1 disabled:opacity-50" @click="apply">Show events</button>
 			</div>
-			<button type="button" class="min-h-[44px] rounded-full border-2 border-black px-3" autofocus @click="close">Close</button>
 		</div>
-		<label class="mb-1 block text-sm font-semibold" for="map-place-search">Find a venue or MRT</label>
-		<input id="map-place-search" v-model="query" type="search" placeholder="e.g. Bugis" class="mb-2 min-h-[44px] w-full rounded-xl border-2 border-black px-3" />
-		<ul v-if="matches.length" class="mb-3 max-h-32 divide-y overflow-auto rounded-xl border border-black/20">
-			<li v-for="place in matches" :key="place.label"><button type="button" class="min-h-[44px] w-full px-3 text-left hover:bg-[#ffe066]/30" @click="choose(place, true)">{{ place.label }}</button></li>
-		</ul>
-		<p v-else-if="query.trim()" class="mb-2 text-sm">No matching places in the listings. Try dropping a pin or choosing a region below.</p>
-		<div ref="surface" class="area-map isolate h-52 w-full rounded-xl border-2 border-black sm:h-72" role="region" aria-label="Interactive map of Singapore" />
-		<p v-if="tilesUnavailable" class="mt-2 text-sm" role="status">Showing the island outline and event locations while map tiles are unavailable.</p>
-		<div class="mt-3 flex flex-wrap items-center gap-2">
-			<p class="grow text-sm" aria-live="polite">{{ label || "No pin selected" }}</p>
-			<label class="text-sm font-semibold">Radius
-				<select v-model.number="radius" class="ml-1 min-h-[44px] rounded-xl border-2 border-black px-2">
-					<option :value="1">1 km</option><option :value="3">3 km</option><option :value="5">5 km</option><option :value="10">10 km</option>
-				</select>
-			</label>
-			<button type="button" :disabled="!point" class="min-h-[44px] rounded-full border-2 border-black bg-[#ffe066] px-3 font-semibold disabled:opacity-40" @click="apply">Show events</button>
-		</div>
-		<div class="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-			<label class="text-sm font-semibold">Or choose a region
-				<select v-model="region" class="ml-1 min-h-[44px] rounded-xl border-2 border-black px-2">
+		<div v-if="mode === 'regions'" class="space-y-2">
+			<label class="grid gap-1 text-sm font-semibold">Choose a region
+				<select v-model="region" class="area-control w-full border border-[#1f1b2c]/40 px-2 text-base">
 					<option v-for="(name, key) in regions" :key="key" :value="key">{{ key === 'nearMe' ? 'Near me' : name }}</option>
 				</select>
 			</label>
-			<button type="button" class="min-h-[44px] rounded-full border-2 border-black px-3" @click="applyRegion">Use region</button>
+			<button type="button" class="area-control w-full bg-[#ffe066]" @click="applyRegion">Use region</button>
 		</div>
 	</dialog>
 </template>
 
 <style scoped>
 .area-map { background: #d3edf7; }
+input.area-control, select.area-control { font-size: 16px; }
+.area-control {
+	@apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-sm font-semibold focus-visible:outline focus-visible:outline-2;
+}
+.area-map :deep(.leaflet-control-zoom a) {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+}
 </style>

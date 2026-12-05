@@ -75,19 +75,11 @@ onMounted(() => {
   }
 });
 const timeRangeOptions = {
-  anyTime: "any time",
-  thisWeek: "this week",
-  nextWeek: "next week",
-  nextWeekend: "next weekend",
-  thisMonth: "this month",
-  nextMonth: "next month",
-  custom: "pick dates",
+  thisWeekend: "This weekend", today: "Today", anyTime: "Any time",
+  thisWeek: "This week", nextWeek: "Next week", nextWeekend: "Next weekend",
+  thisMonth: "This month", nextMonth: "Next month", custom: "Pick dates",
 };
 const activeTimeRange = ref("thisWeekend");
-const moreDates = computed({
-  get: () => ["today", "thisWeekend"].includes(activeTimeRange.value) ? "" : activeTimeRange.value,
-  set: (value) => { activeTimeRange.value = value; },
-});
 const search = ref("");
 const startDate = ref("");
 const endDate = ref("");
@@ -259,7 +251,7 @@ const currentYear = new Date().getFullYear();
   <transition name="fade">
     <div
       v-if="showOverlayHeader"
-      class="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:pt-5"
+      class="fixed inset-x-0 top-0 z-50 hidden px-4 pt-5 lg:block"
     >
 	<!-- Remove app header icon for now -->
 	<!--
@@ -343,92 +335,71 @@ const currentYear = new Date().getFullYear();
     </div>
   </transition>
 
-  <header ref="mainHeaderRef" class="relative pl-4 pr-6 pt-8 pb-5 sm:pt-10">
+  <header ref="mainHeaderRef" class="relative px-3 pt-3 sm:px-6 sm:pt-8">
     <div
       class="absolute inset-x-3 -top-10 h-48 rounded-[36px] bg-gradient-to-r from-[#ffe066] via-[#ff8ba7] to-[#8ec5ff] opacity-60 blur-3xl"
     ></div>
     <div
-      class="relative mx-auto flex w-full max-w-6xl flex-col gap-2 sm:gap-6 rounded-[32px] border-4 border-black bg-white/80 px-3 py-5 shadow-[8px_8px_0_#1f1b2c] backdrop-blur sm:gap-8 sm:px-6 sm:py-8 sm:shadow-[16px_16px_0_#1f1b2c]"
+      class="relative mx-auto flex w-full max-w-6xl flex-col gap-2 rounded-[20px] border-2 border-black bg-white/90 px-3 py-2 shadow-[3px_3px_0_#1f1b2c] sm:gap-3 sm:rounded-[28px] sm:px-6 sm:py-5 sm:shadow-[8px_8px_0_#1f1b2c]"
     >
-      <div
-        class="grid items-start gap-3 [grid-template-columns:minmax(0,1fr)_auto] sm:flex sm:gap-6 sm:items-start sm:justify-between"
-      >
-        <RouterLink to="/" class="block w-full">
-          <h1
-            class="flex items-center gap-2 text-3xl font-bold leading-tight text-[#1f1b2c] sm:gap-3 sm:text-5xl md:text-6xl"
-          >
-            <span>
-              <span>Now in </span>
-              <span>Singapore</span>
-            </span>
-            <span aria-hidden="true" class="text-2xl sm:text-4xl">🇸🇬</span>
+      <div class="flex min-w-0 items-center justify-between gap-2">
+        <RouterLink to="/" class="inline-flex min-h-[44px] min-w-[44px] items-center">
+          <h1 class="flex flex-wrap items-center gap-x-1.5 font-serif text-[22px] font-bold leading-tight text-[#1f1b2c] sm:text-4xl">
+            Now in Singapore <span aria-hidden="true">🇸🇬</span>
           </h1>
-          <p
-            class="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-[#f15a24] sm:mt-3 sm:text-base"
-          >
-            F<span class="hidden sm:inline">ast f</span>inds for your<span
-              class="hidden sm:inline"
-            >
-              next</span
-            >
-            outing<span class="inline sm:hidden">s</span>.
-          </p>
         </RouterLink>
-
+        <RouterLink to="/about" class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center px-1 text-sm font-semibold underline underline-offset-4">About</RouterLink>
       </div>
-
-      <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <RouterLink to="/" class="discovery-chip" :class="{ 'discovery-active': isCurrentRoute('/') }">Explore</RouterLink>
-        <RouterLink to="/saved" class="discovery-chip" :class="{ 'discovery-active': isCurrentRoute('/saved') }">
+      <nav aria-label="Main navigation" class="grid grid-cols-2 gap-1 rounded-xl bg-[#1f1b2c]/5 p-1 sm:flex sm:self-start">
+        <RouterLink to="/" class="discovery-tab" :class="{ 'discovery-active': isCurrentRoute('/') }">Explore</RouterLink>
+        <RouterLink to="/saved" class="discovery-tab" :class="{ 'discovery-active': isCurrentRoute('/saved') }">
           <VueFeather type="star" class="h-4 w-4" aria-hidden="true" />
           Saved<span v-if="savedEvents.count"> ({{ savedEvents.count }})</span>
         </RouterLink>
-        <RouterLink to="/about" class="ml-auto inline-flex min-h-[44px] items-center px-2 text-sm font-semibold underline underline-offset-4">About</RouterLink>
       </nav>
 
-      <section v-if="isCurrentRoute('/')" class="space-y-3" aria-label="Find events">
-        <div>
-          <label for="event-search" class="mb-1 block text-sm font-semibold">Search events</label>
-          <input id="event-search" v-model="search" type="search" placeholder="Event, venue or neighbourhood"
-            class="min-h-[44px] w-full rounded-xl border-2 border-black bg-white px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
+      <section v-if="isCurrentRoute('/')" class="space-y-2" aria-label="Find events">
+        <div class="relative">
+          <label for="event-search" class="sr-only">Search events</label>
+          <VueFeather type="search" aria-hidden="true" class="pointer-events-none absolute left-3 top-3.5 h-5 w-5" />
+          <input id="event-search" v-model="search" type="search" placeholder="Search events or places"
+            class="min-h-[48px] w-full rounded-xl border-2 border-[#1f1b2c]/40 bg-white pl-10 pr-3 text-base placeholder:text-[#1f1b2c]/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button v-for="key in ['today', 'thisWeekend']" :key="key" type="button" class="discovery-chip"
-            :class="{ 'discovery-active': activeTimeRange === key }" :aria-pressed="activeTimeRange === key" @click="activeTimeRange = key">
-            {{ key === 'today' ? 'Today' : 'This weekend' }}
-          </button>
-          <button type="button" ref="mapButton" class="discovery-chip max-w-full" @click="showAreaPicker = true">
-            <VueFeather type="map-pin" class="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span class="truncate">{{ areaSelection ? areaSelection.label + ' · ' + areaSelection.radius + ' km' : activeLocation === 'anywhere' ? 'Area' : locationOptions[activeLocation] }}</span>
-          </button>
-          <label class="inline-flex items-center gap-1 text-sm font-semibold">
+        <div class="grid grid-cols-[1.55fr_0.75fr_0.7fr] gap-1.5 sm:max-w-lg">
+          <label class="relative min-w-0">
             <span class="sr-only">Date range</span>
-            <select v-model="moreDates" class="discovery-chip max-w-full">
-              <option value="" disabled>More dates</option>
+            <select v-model="activeTimeRange" class="discovery-chip w-full appearance-none !pr-5" aria-label="Date range">
               <option v-for="(label, key) in timeRangeOptions" :key="key" :value="key">{{ label }}</option>
             </select>
+            <VueFeather type="chevron-down" class="pointer-events-none absolute right-1.5 top-4 h-3.5 w-3.5" aria-hidden="true" />
           </label>
+          <button type="button" ref="mapButton" class="discovery-chip" :class="{ 'discovery-active': activeLocation !== 'anywhere' }" @click="showAreaPicker = true">
+            <VueFeather type="map-pin" class="h-4 w-4 shrink-0" aria-hidden="true" />Area
+          </button>
           <button type="button" class="discovery-chip" :class="{ 'discovery-active': activeCategories.length }"
             :aria-expanded="showCategories" aria-controls="event-categories" @click="showCategories = !showCategories">
-            Categories{{ activeCategories.length ? ' (' + activeCategories.length + ')' : '' }}
+            Filters{{ activeCategories.length ? ' (' + activeCategories.length + ')' : '' }}
           </button>
-          <button v-if="activeVenueId" type="button" class="discovery-chip discovery-active max-w-full" @click="clearVenueFilter">
+        </div>
+        <div v-if="search || activeTimeRange !== 'thisWeekend' || activeLocation !== 'anywhere' || activeCategories.length || activeVenueId"
+          class="flex items-center justify-between gap-2 text-sm">
+          <button v-if="activeVenueId" type="button" class="discovery-chip discovery-active min-w-0" @click="clearVenueFilter">
             <span class="truncate">{{ activeVenueName }}</span><span aria-hidden="true">×</span><span class="sr-only">Clear venue filter</span>
           </button>
-          <button v-if="search || activeTimeRange !== 'thisWeekend' || activeLocation !== 'anywhere' || activeCategories.length || activeVenueId" type="button"
-            class="min-h-[44px] px-2 text-sm font-semibold underline underline-offset-4" @click="resetFilters">Reset</button>
+          <p v-else-if="activeLocation !== 'anywhere'" class="min-w-0 break-words">{{ areaSelection ? areaSelection.label + ' · ' + areaSelection.radius + ' km' : locationOptions[activeLocation] }}</p>
+          <button type="button" class="ml-auto min-h-[44px] min-w-[44px] shrink-0 px-2 font-semibold underline underline-offset-4" @click="resetFilters">Reset</button>
         </div>
-        <div v-if="activeTimeRange === 'custom'" class="flex flex-wrap gap-3 text-sm">
-          <label class="grid gap-1 font-semibold">From <input v-model="startDate" type="date" class="min-h-[44px] rounded-xl border-2 border-black bg-white px-2" /></label>
-          <label class="grid gap-1 font-semibold">To (optional) <input v-model="endDate" :min="startDate || undefined" type="date" class="min-h-[44px] rounded-xl border-2 border-black bg-white px-2" /></label>
+        <div v-if="activeTimeRange === 'custom'" class="grid grid-cols-2 gap-2 text-sm sm:max-w-lg">
+          <label class="grid min-w-0 gap-1 font-semibold">From <input v-model="startDate" type="date" class="min-h-[44px] min-w-0 w-full rounded-xl border-2 border-black bg-white px-1 text-base" /></label>
+          <label class="grid min-w-0 gap-1 font-semibold">To (optional) <input v-model="endDate" :min="startDate || undefined" type="date" class="min-h-[44px] min-w-0 w-full rounded-xl border-2 border-black bg-white px-1 text-base" /></label>
           <p v-if="startDate && endDate && endDate < startDate" role="alert" class="self-end text-[#a73517]">Choose an end date on or after the start.</p>
         </div>
-        <fieldset v-show="showCategories" id="event-categories" class="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border-2 border-black/20 bg-white/60 px-3 pb-2">
+        <fieldset v-show="showCategories" id="event-categories" class="grid rounded-xl border border-black/20 bg-white px-2 py-1 sm:grid-cols-2">
           <legend class="sr-only">Match any selected category</legend>
-          <label v-for="category in categoryOptions" :key="category" class="inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-sm capitalize">
-            <input v-model="activeCategories" type="checkbox" :value="category" class="h-4 w-4 accent-[#b84221]" />{{ category }}
+          <label v-for="category in categoryOptions" :key="category" class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] capitalize hover:bg-[#ffe066]/30">
+            <input v-model="activeCategories" type="checkbox" :value="category" class="h-5 w-5 shrink-0 accent-[#b84221]" />{{ category }}
           </label>
-          <button v-if="activeCategories.length" type="button" class="min-h-[40px] text-sm font-semibold underline" @click="activeCategories = []">Clear categories</button>
+          <button v-if="activeCategories.length" type="button" class="min-h-[44px] px-2 text-left text-sm font-semibold underline" @click="activeCategories = []">Clear categories</button>
         </fieldset>
         <AreaPicker v-if="showAreaPicker" :value="areaSelection" :places="availablePlaces" :regions="locationOptions"
           @close="closeAreaPicker" @apply="applyMapArea" @region="(region) => { clearVenueFilter(); handleLocationChange(region); }" />
@@ -448,7 +419,7 @@ const currentYear = new Date().getFullYear();
         <button
           v-if="canRetryLocation"
           type="button"
-          class="rounded-full border border-[#f15a24] px-2 py-1 font-semibold tracking-[0.2em] text-[#f15a24] transition-colors hover:bg-[#f15a24] hover:text-white sm:px-3"
+          class="min-h-[44px] min-w-[44px] rounded-full border border-[#f15a24] px-2 py-1 font-semibold tracking-[0.2em] text-[#f15a24] transition-colors hover:bg-[#f15a24] hover:text-white sm:px-3"
           @click="retryLocationRequest"
         >
           Try again
@@ -457,7 +428,7 @@ const currentYear = new Date().getFullYear();
     </div>
   </header>
 
-  <main class="pl-4 pr-6 pb-8 pt-4 sm:pb-14 sm:pt-8">
+  <main class="px-3 pb-6 pt-2 sm:px-6 sm:pb-12 sm:pt-4">
     <RouterView
       class="mx-auto w-full max-w-6xl"
       :activeTimeRange="activeTimeRange"
@@ -471,7 +442,7 @@ const currentYear = new Date().getFullYear();
       :locationStatus="locationStatus"
     />
   </main>
-  <footer class="pl-4 pr-6 pb-24 lg:pb-14">
+  <footer class="px-3 pb-6 sm:px-6 sm:pb-14">
     <div
       class="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-4 rounded-[28px] border-4 border-black bg-white/80 px-5 py-5 font-serif text-sm sm:text-base shadow-[8px_8px_0_#1f1b2c] backdrop-blur sm:shadow-[16px_16px_0_#1f1b2c] md:flex-row md:items-center"
     >
@@ -597,7 +568,10 @@ const currentYear = new Date().getFullYear();
 
 <style scoped>
 .discovery-chip {
-  @apply inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 text-sm font-semibold text-[#1f1b2c] hover:bg-[#ffe066]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2;
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border border-[#1f1b2c]/30 bg-white px-1.5 py-1 text-[13px] font-semibold sm:px-3 sm:text-sm text-[#1f1b2c] hover:bg-[#ffe066]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+.discovery-tab {
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg px-2 text-sm font-bold text-[#1f1b2c] hover:bg-[#ffe066]/50 focus-visible:outline focus-visible:outline-2;
 }
 .discovery-active { @apply bg-[#ffe066]; }
 </style>

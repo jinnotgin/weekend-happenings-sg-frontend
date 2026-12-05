@@ -2,9 +2,6 @@
 import {
 	computed,
 	ref,
-	onMounted,
-	onBeforeUnmount,
-	nextTick,
 	watch,
 } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -14,7 +11,6 @@ import { isWithinLastDays, getDateRanges } from "@/utils.js";
 import { dateKey, eventDateRange, matchesCategories, matchesDates, matchesRadius, normalizeSearch, searchIndex, singaporeDate } from "@/utils/discovery.js";
 import VueFeather from "vue-feather";
 import CurvedLoop from "@/components/CurvedLoop.vue";
-import NavigationPill from "@/components/NavigationPill.vue";
 import SaveButton from "@/components/SaveButton.vue";
 
 const events = useEventsStore();
@@ -35,19 +31,6 @@ const props = defineProps({
 
 const NEAR_ME_RADIUS_KM = 10;
 const NEW_EVENT_WINDOW_DAYS = 7;
-const SCROLL_EDGE_THRESHOLD_PX = 160; // Distance (px) from page edges to trigger snap-to-first/last events
-const bounceDurationMs = 600;
-const HOLD_EFFECT_DURATION_MS = 720;
-
-const bounceState = ref(null);
-const pressedDirection = ref(null);
-const holdEffectDirection = ref(null);
-
-let bounceTimeoutId = null;
-let holdEffectTimeoutId = null;
-// Prevents repeatedly snapping to the last event when the user is already at the bottom edge.
-let hasBottomEdgeSnap = false;
-
 const formattedGenerationDate = computed(() => {
 	if (!events.generationTime) {
 		return "";
@@ -138,75 +121,6 @@ const createLocationSummary = (event) => {
 		additionalLocations: otherLocations.length,
 		otherLocations,
 	};
-};
-
-const getScrollingElement = () => {
-	if (typeof document === "undefined") {
-		return null;
-	}
-	return document.scrollingElement || document.documentElement;
-};
-
-const isNearTopEdge = () => {
-	if (typeof window === "undefined") {
-		return false;
-	}
-	const scrollingElement = getScrollingElement();
-	if (!scrollingElement) {
-		return false;
-	}
-	const scrollTop = Math.max(
-		scrollingElement.scrollTop,
-		window.scrollY || 0
-	);
-	return scrollTop <= SCROLL_EDGE_THRESHOLD_PX;
-};
-
-const isNearBottomEdge = () => {
-	if (typeof window === "undefined") {
-		return false;
-	}
-	const scrollingElement = getScrollingElement();
-	if (!scrollingElement) {
-		return false;
-	}
-	const scrollTop = Math.max(
-		scrollingElement.scrollTop,
-		window.scrollY || 0
-	);
-	const remainingDistance =
-		scrollingElement.scrollHeight -
-		scrollTop -
-		window.innerHeight;
-	return remainingDistance <= SCROLL_EDGE_THRESHOLD_PX;
-};
-
-const triggerBounce = (direction) => {
-	if (typeof window === "undefined") {
-		return;
-	}
-	bounceState.value = direction;
-	if (bounceTimeoutId) {
-		window.clearTimeout(bounceTimeoutId);
-	}
-	bounceTimeoutId = window.setTimeout(() => {
-		bounceState.value = null;
-		bounceTimeoutId = null;
-	}, bounceDurationMs);
-};
-
-const triggerHoldEffect = (direction) => {
-	if (typeof window === "undefined") {
-		return;
-	}
-	holdEffectDirection.value = direction;
-	if (holdEffectTimeoutId) {
-		window.clearTimeout(holdEffectTimeoutId);
-	}
-	holdEffectTimeoutId = window.setTimeout(() => {
-		holdEffectDirection.value = null;
-		holdEffectTimeoutId = null;
-	}, HOLD_EFFECT_DURATION_MS);
 };
 
 const getEventVenueIds = (event) => {
@@ -321,17 +235,6 @@ const filteredEvents = computed(() => {
 	}));
 });
 
-const eventListRef = ref(null);
-const eventElements = ref([]);
-const visibleEventIndexes = ref([]);
-const activeEventIndex = ref(0);
-const isMobile = ref(false);
-let scrollRafId = null;
-let observer;
-let mediaQuery;
-let holdTimeoutId = null;
-let holdFired = false;
-let holdIgnoreTimeoutId = null;
 const expandedLocationCards = ref(new Set());
 
 const resetLocationExpansions = () => {
@@ -351,20 +254,6 @@ const toggleLocationsExpanded = (index) => {
 	}
 	expandedLocationCards.value = next;
 };
-const handleMediaChange = (event) => {
-	isMobile.value = event.matches;
-};
-
-const shouldShowNavigator = computed(() => !isSavedFilterActive.value && filteredEvents.value.length > 1);
-const totalEvents = computed(() => filteredEvents.value.length);
-const currentDisplayIndex = computed(() => {
-	if (!totalEvents.value) {
-		return 0;
-	}
-	const index = activeEventIndex.value ?? 0;
-	return Math.min(index + 1, totalEvents.value);
-});
-
 const isAwaitingLocationResults = computed(() => {
 	return (
 		!isSavedFilterActive.value && props.activeLocation === "nearMe" &&
@@ -379,338 +268,16 @@ const shouldShowEmptyState = computed(() => {
 	return filteredEvents.value.length === 0;
 });
 
-watch(totalEvents, (newTotal) => {
-	if (!newTotal) {
-		activeEventIndex.value = 0;
-		return;
-	}
-	if (activeEventIndex.value >= newTotal) {
-		activeEventIndex.value = newTotal - 1;
-	}
-});
+watch(filteredEvents, resetLocationExpansions);
 
-function updateActiveEventIndex() {
-	if (!eventElements.value.length) {
-		activeEventIndex.value = 0;
-		return;
-	}
-
-	const viewportMiddle = window.innerHeight / 2;
-	let closestIndex = activeEventIndex.value ?? 0;
-	let smallestDistance = Number.POSITIVE_INFINITY;
-
-	const activeNode = eventElements.value[closestIndex];
-	if (activeNode) {
-		const activeRect = activeNode.getBoundingClientRect();
-		smallestDistance = Math.abs(
-			activeRect.top + activeRect.height / 2 - viewportMiddle
-		);
-	}
-
-	eventElements.value.forEach((node, index) => {
-		const rect = node.getBoundingClientRect();
-		const elementCenter = rect.top + rect.height / 2;
-		const distance = Math.abs(elementCenter - viewportMiddle);
-		if (distance < smallestDistance) {
-			smallestDistance = distance;
-			closestIndex = index;
-		}
-	});
-
-	activeEventIndex.value = closestIndex;
+const compactDateFormat = new Intl.DateTimeFormat("en-SG", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+function shortDate(event) {
+	const dates = eventDateRange(event.daterange);
+	if (!dates) return event.datetime;
+	if (dates[0] === dates[1]) return compactDateFormat.format(new Date(dates[0]));
+	return compactDateFormat.formatRange?.(new Date(dates[0]), new Date(dates[1])) || event.datetime;
 }
 
-function handleScrollEvent() {
-	if (scrollRafId) {
-		return;
-	}
-	scrollRafId = window.requestAnimationFrame(() => {
-		scrollRafId = null;
-		updateActiveEventIndex();
-	});
-}
-
-const updateVisibleIndexes = (index, isVisible) => {
-	const current = new Set(visibleEventIndexes.value);
-	if (isVisible) {
-		current.add(index);
-	} else {
-		current.delete(index);
-	}
-	visibleEventIndexes.value = Array.from(current).sort((a, b) => a - b);
-	handleScrollEvent();
-};
-
-const handleIntersection = (entries) => {
-	entries.forEach((entry) => {
-		const index = Number(entry.target.dataset.eventIndex);
-		if (Number.isNaN(index)) {
-			return;
-		}
-		updateVisibleIndexes(index, entry.isIntersecting);
-	});
-};
-
-const refreshEventElements = async () => {
-	await nextTick();
-	visibleEventIndexes.value = [];
-	eventElements.value = [];
-
-	if (!eventListRef.value) {
-		activeEventIndex.value = 0;
-		return;
-	}
-
-	if (observer) {
-		observer.disconnect();
-	}
-
-	const nodes = Array.from(
-		eventListRef.value.querySelectorAll("[data-event-card]")
-	);
-	if (!nodes.length || !observer) {
-		activeEventIndex.value = 0;
-		return;
-	}
-
-	nodes.forEach((node, index) => {
-		node.dataset.eventIndex = index.toString();
-		observer.observe(node);
-	});
-	eventElements.value = nodes;
-	activeEventIndex.value = 0;
-	updateActiveEventIndex();
-};
-
-const scrollToEvent = (index) => {
-	const target = eventElements.value[index];
-	if (!target) {
-		return;
-	}
-
-	activeEventIndex.value = index;
-	const scrollMargin = 16;
-	const targetTop =
-		target.getBoundingClientRect().top + window.scrollY - scrollMargin;
-
-	window.scrollTo({
-		top: Math.max(targetTop, 0),
-		behavior: "smooth",
-	});
-};
-
-const scrollToPageBoundary = (direction) => {
-	const scrollingElement =
-		document.scrollingElement || document.documentElement;
-	const targetPosition =
-		direction === "up"
-			? 0
-			: Math.max(
-				scrollingElement.scrollHeight - window.innerHeight,
-				0
-			);
-
-	window.scrollTo({
-		top: targetPosition,
-		behavior: "smooth",
-	});
-};
-
-const handleNavigate = (direction) => {
-	if (!totalEvents.value) {
-		return;
-	}
-
-	const nearBottom = isNearBottomEdge();
-
-	if (!nearBottom) {
-		hasBottomEdgeSnap = false;
-	}
-
-	if (direction === "down") {
-		if (isNearTopEdge()) {
-			activeEventIndex.value = 0;
-			scrollToEvent(0);
-			return;
-		}
-
-		if (nearBottom) {
-			const lastIndex = totalEvents.value ? totalEvents.value - 1 : 0;
-			activeEventIndex.value = lastIndex;
-			triggerBounce("down");
-			scrollToPageBoundary("down");
-			hasBottomEdgeSnap = false;
-			return;
-		}
-	}
-
-	const fallbackIndex = visibleEventIndexes.value.length
-		? visibleEventIndexes.value[0]
-		: 0;
-	const currentIndex =
-		activeEventIndex.value ?? Math.min(fallbackIndex, totalEvents.value - 1);
-
-	if (direction === "up") {
-		const lastIndex = totalEvents.value ? totalEvents.value - 1 : 0;
-		if (nearBottom && !hasBottomEdgeSnap) {
-			hasBottomEdgeSnap = true;
-			activeEventIndex.value = lastIndex;
-			triggerBounce("up");
-			scrollToEvent(lastIndex);
-			return;
-		}
-
-		if (currentIndex <= 0) {
-			activeEventIndex.value = 0;
-			triggerBounce("up");
-			scrollToPageBoundary("up");
-			return;
-		}
-		scrollToEvent(currentIndex - 1);
-		return;
-	}
-
-	if (currentIndex >= totalEvents.value - 1) {
-		const lastIndex = totalEvents.value - 1;
-		activeEventIndex.value = lastIndex;
-		triggerBounce("down");
-		scrollToPageBoundary("down");
-		hasBottomEdgeSnap = false;
-		return;
-	}
-	scrollToEvent(currentIndex + 1);
-};
-
-const holdDelayMs = 500;
-
-const resetHoldFired = () => {
-	holdFired = false;
-	if (holdIgnoreTimeoutId) {
-		clearTimeout(holdIgnoreTimeoutId);
-		holdIgnoreTimeoutId = null;
-	}
-};
-
-const startHold = (direction) => {
-	resetHoldFired();
-	stopHold();
-	holdTimeoutId = window.setTimeout(() => {
-		holdTimeoutId = null;
-		holdFired = true;
-		if (holdIgnoreTimeoutId) {
-			clearTimeout(holdIgnoreTimeoutId);
-		}
-		holdIgnoreTimeoutId = window.setTimeout(() => {
-			holdFired = false;
-			holdIgnoreTimeoutId = null;
-		}, 350);
-		triggerHoldEffect(direction);
-		if (direction === "up") {
-			activeEventIndex.value = 0;
-			scrollToPageBoundary("up");
-		} else {
-			activeEventIndex.value = totalEvents.value
-				? totalEvents.value - 1
-				: 0;
-			scrollToPageBoundary("down");
-		}
-
-		if ("vibrate" in navigator) {
-			navigator.vibrate(500); // Vibrates for 500 milliseconds
-		}
-	}, holdDelayMs);
-};
-
-const stopHold = () => {
-	if (holdTimeoutId) {
-		clearTimeout(holdTimeoutId);
-		holdTimeoutId = null;
-	}
-};
-
-const handlePressStart = (direction) => {
-	pressedDirection.value = direction;
-	startHold(direction);
-};
-
-const handlePressEnd = () => {
-	pressedDirection.value = null;
-	stopHold();
-};
-
-const handlePressCancel = () => {
-	pressedDirection.value = null;
-	stopHold();
-};
-
-const handleNavigatorClick = (direction) => {
-	if (holdFired) {
-		resetHoldFired();
-		return;
-	}
-	handleNavigate(direction);
-};
-
-onMounted(() => {
-	observer = new IntersectionObserver(handleIntersection, {
-		threshold: 0.1,
-	});
-	refreshEventElements();
-	window.addEventListener("scroll", handleScrollEvent, { passive: true });
-	handleScrollEvent();
-
-	if (typeof window !== "undefined" && "matchMedia" in window) {
-		mediaQuery = window.matchMedia("(max-width: 767px)");
-		handleMediaChange(mediaQuery);
-		if ("addEventListener" in mediaQuery) {
-			mediaQuery.addEventListener("change", handleMediaChange);
-		} else if ("addListener" in mediaQuery) {
-			mediaQuery.addListener(handleMediaChange);
-		}
-	}
-
-	watch(
-		filteredEvents,
-		async () => {
-			resetLocationExpansions();
-			await refreshEventElements();
-		},
-		{ flush: "post" }
-	);
-});
-
-onBeforeUnmount(() => {
-	if (observer) {
-		observer.disconnect();
-	}
-	window.removeEventListener("scroll", handleScrollEvent);
-	if (mediaQuery) {
-		if ("removeEventListener" in mediaQuery) {
-			mediaQuery.removeEventListener("change", handleMediaChange);
-		} else if ("removeListener" in mediaQuery) {
-			mediaQuery.removeListener(handleMediaChange);
-		}
-		mediaQuery = null;
-	}
-	if (scrollRafId) {
-		window.cancelAnimationFrame(scrollRafId);
-		scrollRafId = null;
-	}
-	stopHold();
-	resetHoldFired();
-	pressedDirection.value = null;
-	bounceState.value = null;
-	if (bounceTimeoutId) {
-		window.clearTimeout(bounceTimeoutId);
-		bounceTimeoutId = null;
-	}
-	holdEffectDirection.value = null;
-	if (holdEffectTimeoutId) {
-		window.clearTimeout(holdEffectTimeoutId);
-		holdEffectTimeoutId = null;
-	}
-	hasBottomEdgeSnap = false;
-});
 async function retryFetchEvents() {
 	try { await events.fetchEvents(); } catch { /* Keep the retry and saved copies available. */ }
 }
@@ -718,7 +285,7 @@ async function retryFetchEvents() {
 </script>
 
 <template>
-	<main class="flex flex-col gap-8 px-0">
+	<main class="flex flex-col gap-3 px-0">
 		<div class="mx-auto flex w-full scale-125 flex-col items-center bg-white/85 backdrop-blur pb-14 sm:pb-28"
 			v-if="!isSavedFilterActive && events.displayEventsStatus !== 'success'">
 			<!-- hack: using scale-125 to combat the popping issue-->
@@ -740,18 +307,13 @@ async function retryFetchEvents() {
 				</p>
 			</div>
 		</div>
-		<div v-show="isSavedFilterActive || events.displayEventsStatus === 'success'" class="flex flex-col gap-6 pb-6 lg:gap-8">
+		<div v-show="isSavedFilterActive || events.displayEventsStatus === 'success'" class="flex flex-col gap-2 pb-3 sm:gap-4">
 			<div v-if="isSavedFilterActive && events.fetchEventsStatus === 'error'" role="alert"
 				class="rounded-2xl border-2 border-[#f15a24] bg-[#ffe066]/30 px-4 py-4 font-sans text-sm">
 				<p>We couldn't check for updates. Your saved copies are still available.</p>
 				<button type="button" @click="retryFetchEvents" class="mt-3 rounded-full border-2 border-black bg-[#ffe066] px-4 py-2 font-semibold focus-visible:ring-4 focus-visible:ring-[#8ec5ff]/60">Retry</button>
 			</div>
 			<p v-else-if="isSavedFilterActive && (events.fetchEventsStatus === 'idle' || events.fetchEventsStatus === 'fetching')" class="text-center font-sans text-sm">Checking for updates…</p>
-			<div v-if="filteredEvents.length > 0" class="mx-auto max-w-4xl text-center">
-				<p class="font-sans text-xs sm:text-sm uppercase tracking-[0.4em] text-[#1f1b2c]/70">
-					Double-check event details before you go.
-				</p>
-			</div>
 			<div v-if="isAwaitingLocationResults"
 				class="mx-auto w-full max-w-6xl rounded-[32px] border-4 border-black bg-white/80 px-4 py-8 text-center font-sans text-sm shadow-[8px_8px_0_#1f1b2c] backdrop-blur sm:px-8 sm:py-12 sm:text-lg sm:shadow-[16px_16px_0_#1f1b2c]">
 				<p class="font-sans text-sm text-[#1f1b2c] sm:text-base">
@@ -784,7 +346,7 @@ async function retryFetchEvents() {
 						on an event to save it here.
 					</p>
 					<p class="mt-4 text-xs uppercase tracking-[0.3em] text-[#f15a24] sm:text-sm">
-						<RouterLink to="/" class="underline decoration-2 underline-offset-4">Explore events</RouterLink>
+						<RouterLink to="/" class="inline-flex min-h-[44px] min-w-[44px] items-center underline decoration-2 underline-offset-4">Explore events</RouterLink>
 					</p>
 				</template>
 				<template v-else-if="isSavedFilterActive">
@@ -803,46 +365,43 @@ async function retryFetchEvents() {
 				</template>
 			</div>
 			<p v-if="!isSavedFilterActive && events.displayEventsStatus === 'success' && !isAwaitingLocationResults"
-				class="text-sm font-semibold text-[#1f1b2c]/80" role="status">
+				class="px-3.5 py-1 text-sm font-semibold text-[#1f1b2c]/80 sm:px-6" role="status">
 				{{ filteredEvents.length }} {{ filteredEvents.length === 1 ? 'event' : 'events' }}
 			</p>
-			<ul class="flex flex-col gap-8" v-show="filteredEvents.length > 0" ref="eventListRef">
+			<ul class="flex flex-col gap-2.5 sm:gap-4" v-show="filteredEvents.length > 0">
 				<li v-for="(event, index) in filteredEvents" :key="event.id || index" class="transition-transform duration-200"
 					data-event-card :data-event-index="index">
 					<h2 v-if="event.savedGroup && (index === 0 || event.savedGroup !== filteredEvents[index - 1].savedGroup)"
-						class="mb-3 font-serif text-2xl font-bold">{{ event.savedGroup }}</h2>
+						class="mb-2 px-3.5 font-serif text-xl font-bold sm:px-6">{{ event.savedGroup }}</h2>
 					<div
-						class="group relative bg-white/80 overflow-hidden rounded-[32px] border-4 border-black bg-white/85 px-4 py-5 shadow-[8px_8px_0_#1f1b2c] backdrop-blur transition-all duration-200 sm:px-8 sm:py-8 lg:hover:-translate-y-1 lg:hover:shadow-[16px_16px_0_#f15a24]">
+						class="group relative overflow-hidden rounded-[18px] border-2 border-black bg-white/90 px-3 py-2 shadow-[3px_3px_0_#1f1b2c] sm:px-6 sm:py-4 sm:shadow-[6px_6px_0_#1f1b2c]">
 						<div
 							class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-[#ffe066] via-[#ff8ba7] to-[#8ec5ff] opacity-40 blur-3xl transition-opacity group-hover:opacity-60">
 						</div>
 						<div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
-							<div class="flex min-w-0 flex-1 flex-col gap-3">
+							<div class="flex min-w-0 flex-1 flex-col gap-2">
 								<p v-if="event.isSavedCopy && events.fetchEventsStatus === 'success'" class="font-sans text-xs text-[#1f1b2c]/70">Not in the current listings. Showing your saved copy.</p>
-								<div class="flex items-start gap-3 sm:gap-4">
-									<a :href="event.link" target="_blank" rel="noopener"
-										class="min-w-0 flex-1 text-xl font-bold leading-tight text-[#1f1b2c] underline-offset-8 transition-colors hover:text-[#f15a24] hover:underline sm:text-3xl">
-										<span v-if="event.isNew"
-											class="mr-2 inline-block -translate-y-0.5 rounded-full border-2 border-[#1f1b2c] bg-[#ffe066] px-2 py-0.5 align-middle font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-[#1f1b2c] sm:text-xs">New<span
-												class="sr-only">:</span></span>
-										<span class="min-w-0 break-words">{{
-											event.title }}</span>
-									</a>
-									<div class="ml-auto flex items-start gap-2">
-										<SaveButton :event="event" />
+								<div class="flex items-start gap-2">
+									<div class="min-w-0 flex-1">
+										<component :is="event.link ? 'a' : 'span'" :href="event.link" target="_blank" rel="noopener"
+											class="flex min-h-[44px] items-center break-words py-0.5 text-base font-bold leading-snug text-[#1f1b2c] hover:underline sm:text-2xl">
+											<span>{{ event.title }}</span>
+											<span v-if="event.isNew" class="ml-2 shrink-0 rounded-full bg-[#ffe066] px-1.5 text-xs">New</span>
+										</component>
+										<p v-if="shortDate(event)" class="text-sm font-semibold text-[#1f1b2c]">{{ shortDate(event) }}</p>
+										<p class="mt-0.5 break-words text-sm text-[#1f1b2c]/80">{{ event.locationSummary.details || event.locationSummary.name }}</p>
+										<p v-if="typeof event.price === 'string' && event.price.trim()" class="text-sm">{{ event.price }}</p>
 									</div>
+									<img v-if="event.thumbnail" :src="event.thumbnail" alt="" loading="lazy" @error="(error) => { error.target.hidden = true; }"
+										class="mt-0.5 h-14 w-14 shrink-0 rounded-lg border border-[#1f1b2c]/30 object-cover sm:hidden" />
 								</div>
-								<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[#1f1b2c]/85">
-									<span v-if="event.datetime">{{ event.datetime }}</span>
-									<span v-if="event.datetime && (event.locationSummary.details || event.locationSummary.name)" aria-hidden="true">·</span>
-									<span>{{ event.locationSummary.details || event.locationSummary.name }}</span>
-									<span v-if="typeof event.price === 'string' && event.price.trim()">· {{ event.price }}</span>
-								</p>
-								<p class="font-sans text-sm leading-relaxed text-[#1f1b2c] sm:text-lg">
-									{{ event.description }}
-								</p>
-								<details class="rounded-xl border border-[#1f1b2c]/25 px-3">
-									<summary class="min-h-[44px] cursor-pointer py-2.5 text-sm font-semibold">Event details</summary>
+								<p class="hidden text-base leading-relaxed sm:block">{{ event.description }}</p>
+								<div class="relative border-t border-[#1f1b2c]/15">
+									<details>
+										<summary class="flex min-h-[44px] w-[calc(100%_-_88px)] cursor-pointer items-center gap-1 rounded-lg px-1 text-sm font-semibold focus-visible:outline focus-visible:outline-2">
+											<span aria-hidden="true">＋</span> Event details
+										</summary>
+										<p class="mb-2 text-sm leading-relaxed sm:hidden">{{ event.description }}</p>
 								<div class="grid items-start gap-3 sm:grid-cols-3 sm:gap-6">
 									<div
 										class="rounded-2xl border-2 border-dashed border-[#1f1b2c]/40 bg-[#ffe066]/30 px-3 py-2.5 sm:px-4 sm:py-3">
@@ -884,7 +443,7 @@ async function retryFetchEvents() {
 													class="flex shrink-0 items-center gap-2 sm:flex-col sm:gap-4 xl:flex-row xl:gap-2">
 													<a v-if="event.locationSummary.mapUrl" :href="event.locationSummary.mapUrl" target="_blank"
 														rel="noopener"
-														class="flex shrink-0 items-center justify-center rounded-full border border-[#1f1b2c]/40 bg-white/70 p-1.5 text-[#1f1b2c] transition-colors hover:bg-[#1f1b2c] hover:text-white">
+														class="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#1f1b2c]/40 bg-white/70 p-1.5 text-[#1f1b2c] transition-colors hover:bg-[#1f1b2c] hover:text-white">
 														<vue-feather type="map-pin" class="h-4 w-4" />
 														<span class="sr-only">Open
 															map</span>
@@ -893,7 +452,7 @@ async function retryFetchEvents() {
 											</div>
 											<div v-if="event.locationSummary.additionalLocations" class="flex flex-col gap-2">
 												<button type="button"
-													class="inline-flex items-center gap-1 self-start rounded-full border border-[#1f1b2c]/30 bg-transparent px-2.5 py-1 text-xs font-sans text-[#1f1b2c] transition-colors hover:border-[#1f1b2c] hover:bg-[#1f1b2c]/5"
+													class="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 self-start rounded-full border border-[#1f1b2c]/30 bg-transparent px-2.5 py-1 text-xs font-sans text-[#1f1b2c] transition-colors hover:border-[#1f1b2c] hover:bg-[#1f1b2c]/5"
 													@click="toggleLocationsExpanded(index)" :aria-expanded="isLocationsExpanded(index)"
 													:aria-controls="`event-location-list-${index}`">
 													<vue-feather :type="isLocationsExpanded(index) ? 'chevron-up' : 'chevron-down'"
@@ -922,7 +481,7 @@ async function retryFetchEvents() {
 																	}}
 																</p>
 																<a v-if="location.mapUrl" :href="location.mapUrl" target="_blank" rel="noopener"
-																	class="flex shrink-0 items-center justify-center rounded-full border border-[#1f1b2c]/40 bg-white/70 p-1 text-[#1f1b2c] transition-colors hover:bg-[#1f1b2c] hover:text-white">
+																	class="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#1f1b2c]/40 bg-white/70 p-1 text-[#1f1b2c] transition-colors hover:bg-[#1f1b2c] hover:text-white">
 																	<vue-feather type="map-pin" class="h-3.5 w-3.5" />
 																	<span class="sr-only">Open
 																		map
@@ -960,30 +519,29 @@ async function retryFetchEvents() {
 										<p class="font-semibold">Sources</p>
 										<ul class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
 											<li v-for="(source, sourceIndex) in events.getSourcesData(event.source).filter(Boolean)" :key="sourceIndex">
-												<a :href="source.url" target="_blank" rel="noopener" class="underline underline-offset-4">{{ source.name }}</a>
+												<a :href="source.url" target="_blank" rel="noopener" class="inline-flex min-h-[44px] min-w-[44px] items-center underline underline-offset-4">{{ source.name }}</a>
 											</li>
 										</ul>
 									</div>
-								</details>
+									</details>
+									<div class="absolute right-0 top-0">
+										<SaveButton :event="event" />
+									</div>
+								</div>
 							</div>
-							<div v-if="event.thumbnail" class="lg:flex-none lg:w-80">
-								<a :href="event.link" target="_blank"
-									class="block overflow-hidden rounded-[24px] border-4 border-black bg-white shadow-[8px_8px_0_#1f1b2c] transition-transform duration-200 hover:-translate-y-1 hover:shadow-[12px_12px_0_#f15a24]">
-									<img :src="event.thumbnail" :alt="event.title" class="aspect-video w-full object-cover"
+							<div v-if="event.thumbnail" class="hidden sm:block lg:w-64 lg:flex-none">
+								<div class="block overflow-hidden rounded-[24px] border-4 border-black bg-white shadow-[8px_8px_0_#1f1b2c] transition-transform duration-200 hover:-translate-y-1 hover:shadow-[12px_12px_0_#f15a24]">
+									<img :src="event.thumbnail" :alt="event.title" @error="(error) => { error.target.hidden = true; }" class="aspect-video w-full object-cover"
 										loading="lazy" />
-								</a>
+								</div>
 							</div>
 						</div>
 					</div>
 				</li>
 			</ul>
-			<NavigationPill v-if="shouldShowNavigator" :bounce-state="bounceState" :pressed-direction="pressedDirection"
-				:hold-effect-direction="holdEffectDirection" :current-display-index="currentDisplayIndex"
-				:total-events="totalEvents" @navigator-click="handleNavigatorClick" @press-start="handlePressStart"
-				@press-end="handlePressEnd" @press-cancel="handlePressCancel" />
 			<p class="text-center font-sans text-xs sm:text-sm uppercase tracking-[0.3em] text-[#1f1b2c]/70"
 				v-show="filteredEvents.length > 0 && !isSavedFilterActive">
-				Events sourced on {{ formattedGenerationDate }}.
+				Events sourced on {{ formattedGenerationDate }}. Double-check details before you go.
 			</p>
 		</div>
 	</main>
