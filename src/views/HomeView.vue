@@ -10,7 +10,8 @@ import {
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
-import { calculateDistanceKm, isWithinLastDays, getDateRanges, checkDateOverlap } from "@/utils.js";
+import { isWithinLastDays, getDateRanges } from "@/utils.js";
+import { dateKey, eventDateRange, matchesCategories, matchesDates, matchesRadius, normalizeSearch, searchIndex, singaporeDate } from "@/utils/discovery.js";
 import VueFeather from "vue-feather";
 import CurvedLoop from "@/components/CurvedLoop.vue";
 import NavigationPill from "@/components/NavigationPill.vue";
@@ -22,7 +23,11 @@ const route = useRoute();
 const router = useRouter();
 const props = defineProps({
 	activeTimeRange: String,
-	activeCategory: String,
+	activeCategories: { type: Array, default: () => [] },
+	search: String,
+	startDate: String,
+	endDate: String,
+	areaSelection: Object,
 	activeLocation: String,
 	userLocation: Object,
 	locationStatus: String,
@@ -67,28 +72,6 @@ const formattedGenerationDate = computed(() => {
 		.trim();
 	return `${datePart}, ${normalizedTime}`;
 });
-
-const extractCoordinates = (coords) => {
-	if (!coords || typeof coords !== "object") {
-		return null;
-	}
-	const lat =
-		typeof coords.lat === "number"
-			? coords.lat
-			: typeof coords.latitude === "number"
-				? coords.latitude
-				: null;
-	const lng =
-		typeof coords.lng === "number"
-			? coords.lng
-			: typeof coords.longitude === "number"
-				? coords.longitude
-				: null;
-	if (lat === null || lng === null) {
-		return null;
-	}
-	return { lat, lng };
-};
 
 const createLocationSummary = (event) => {
 	const locationsArray = Array.isArray(event.locations)
@@ -285,82 +268,57 @@ const isNewEvent = (event) => {
 	);
 };
 
+const searchableEvents = computed(() => events.items.map((event) => ({ event, text: searchIndex(event) })));
+
+function savedGroup(event, today) {
+	const range = eventDateRange(event.daterange);
+	if (!range) return "Dates to confirm";
+	return range[1] < today ? "Past events" : "Upcoming";
+}
+
 const filteredEvents = computed(() => {
-	if (
-		!props.activeTimeRange ||
-		!props.activeCategory ||
-		!props.activeLocation
-	) {
-		return [];
+	const today = singaporeDate();
+	let candidates;
+	if (isSavedFilterActive.value) {
+		const currentById = new Map(events.items.filter((event) => event.id).map((event) => [event.id, event]));
+		const groups = { "Upcoming": 0, "Dates to confirm": 1, "Past events": 2 };
+		candidates = savedEvents.list.map(({ id, event }) => currentById.get(id) || { ...event, source: [], isSavedCopy: true })
+			.map((event) => ({ ...event, savedGroup: savedGroup(event, today) }))
+			.sort((a, b) => {
+				const groupDifference = groups[a.savedGroup] - groups[b.savedGroup];
+				const first = eventDateRange(a.daterange)?.[0] || "";
+				const second = eventDateRange(b.daterange)?.[0] || "";
+				return groupDifference || (a.savedGroup === "Past events" ? second.localeCompare(first) : first.localeCompare(second));
+			});
+	} else {
+		const terms = normalizeSearch(props.search).split(" ").filter(Boolean);
+		const [year, month, day] = today.split("-").map(Number);
+		const localCalendarDay = new Date(year, month - 1, day, 12);
+		const preset = getDateRanges(localCalendarDay)[props.activeTimeRange];
+		const dates = props.activeTimeRange === "custom"
+			? [dateKey(props.startDate), dateKey(props.endDate)]
+			: props.activeTimeRange === "today" ? [today, today] : preset?.map(dateKey) || [];
+		const matchesLocation = (event) => {
+			if (activeVenueId.value) return getEventVenueIds(event).includes(activeVenueId.value);
+			if (props.activeLocation === "map") return matchesRadius(event, props.areaSelection?.point, props.areaSelection?.radius);
+			if (props.activeLocation === "nearMe") return props.locationStatus === "ready" && matchesRadius(event, props.userLocation, NEAR_ME_RADIUS_KM);
+			if (!props.activeLocation || props.activeLocation === "anywhere") return true;
+			return event.locations?.some((place) => place?.approximate_region?.toLowerCase() === props.activeLocation.toLowerCase());
+		};
+		candidates = searchableEvents.value.filter(({ event, text }) =>
+			terms.every((term) => text.includes(term)) &&
+			(!(dates[0] && dates[1] && dates[0] > dates[1])) &&
+			matchesDates(event, ...dates) &&
+			matchesCategories(event, props.activeCategories) &&
+			matchesLocation(event)
+		).map(({ event }) => event);
 	}
 
-	const matchesLocation = (event) => {
-		// a single-venue filter replaces the region filter
-		if (activeVenueId.value) {
-			return getEventVenueIds(event).includes(activeVenueId.value);
-		}
-
-		if (!props.activeLocation || props.activeLocation === "anywhere") {
-			return true;
-		}
-
-
-		if (props.activeLocation === "nearMe") {
-			if (props.locationStatus !== "ready" || !props.userLocation) {
-				return false;
-			}
-			const userCoords = extractCoordinates(props.userLocation);
-			if (!userCoords) {
-				return false;
-			}
-			const eventLocations = Array.isArray(event.locations)
-				? event.locations
-				: [];
-			return eventLocations.some((location) => {
-				const coords = extractCoordinates(
-					location?.approximate_gps
-				);
-				if (!coords) {
-					return false;
-				}
-				const distance = calculateDistanceKm(
-					userCoords,
-					coords
-				);
-				return distance <= NEAR_ME_RADIUS_KM;
-			});
-		}
-
-		const targetRegion = props.activeLocation.trim().toLowerCase();
-		if (!targetRegion) {
-			return true;
-		}
-		const regions = (Array.isArray(event.locations)
-			? event.locations
-			: []
-		)
-			.map((location) => location?.approximate_region)
-			.filter(Boolean)
-			.map((region) => region.trim().toLowerCase());
-		return regions.includes(targetRegion);
-	};
-
-	const currentById = new Map(events.items.filter((event) => event.id).map((event) => [event.id, event]));
-	const candidates = isSavedFilterActive.value
-		? savedEvents.list.map(({ id, event }) => currentById.get(id) || { ...event, source: [], isSavedCopy: true })
-		: events.items;
-	const targetDateRange = getDateRanges()[props.activeTimeRange];
-	return candidates
-		.filter((event) =>
-			(props.activeTimeRange === "anyTime" || checkDateOverlap(event.daterange, targetDateRange)) &&
-			(props.activeCategory === "all" || event.category?.includes(props.activeCategory))
-		)
-		.filter((event) => matchesLocation(event))
-		.map((event) => ({
-			...event,
-			locationSummary: createLocationSummary(event),
-			isNew: isNewEvent(event),
-		}));
+	return candidates.map((event) => ({
+		...event,
+		locationSummary: createLocationSummary(event),
+		isNew: isNewEvent(event),
+	}));
 });
 
 const eventListRef = ref(null);
@@ -397,7 +355,7 @@ const handleMediaChange = (event) => {
 	isMobile.value = event.matches;
 };
 
-const shouldShowNavigator = computed(() => filteredEvents.value.length > 1);
+const shouldShowNavigator = computed(() => !isSavedFilterActive.value && filteredEvents.value.length > 1);
 const totalEvents = computed(() => filteredEvents.value.length);
 const currentDisplayIndex = computed(() => {
 	if (!totalEvents.value) {
@@ -409,7 +367,7 @@ const currentDisplayIndex = computed(() => {
 
 const isAwaitingLocationResults = computed(() => {
 	return (
-		props.activeLocation === "nearMe" &&
+		!isSavedFilterActive.value && props.activeLocation === "nearMe" &&
 		props.locationStatus === "locating"
 	);
 });
@@ -791,7 +749,7 @@ async function retryFetchEvents() {
 			<p v-else-if="isSavedFilterActive && (events.fetchEventsStatus === 'idle' || events.fetchEventsStatus === 'fetching')" class="text-center font-sans text-sm">Checking for updates…</p>
 			<div v-if="filteredEvents.length > 0" class="mx-auto max-w-4xl text-center">
 				<p class="font-sans text-xs sm:text-sm uppercase tracking-[0.4em] text-[#1f1b2c]/70">
-					Information may be imperfect - double check first!
+					Double-check event details before you go.
 				</p>
 			</div>
 			<div v-if="isAwaitingLocationResults"
@@ -826,7 +784,7 @@ async function retryFetchEvents() {
 						on an event to save it here.
 					</p>
 					<p class="mt-4 text-xs uppercase tracking-[0.3em] text-[#f15a24] sm:text-sm">
-						Turn off Saved above to browse events.
+						<RouterLink to="/" class="underline decoration-2 underline-offset-4">Explore events</RouterLink>
 					</p>
 				</template>
 				<template v-else-if="isSavedFilterActive">
@@ -838,22 +796,28 @@ async function retryFetchEvents() {
 					</p>
 				</template>
 				<template v-else>
-					<p>Oh no! 😞 We couldn't find any events for this category / time period / area.</p>
+					<p>No events match your search and filters.</p>
 					<p class="mt-4 text-xs uppercase tracking-[0.3em] text-[#f15a24] sm:text-sm">
 						Try adjusting your filters for more results!
 					</p>
 				</template>
 			</div>
+			<p v-if="!isSavedFilterActive && events.displayEventsStatus === 'success' && !isAwaitingLocationResults"
+				class="text-sm font-semibold text-[#1f1b2c]/80" role="status">
+				{{ filteredEvents.length }} {{ filteredEvents.length === 1 ? 'event' : 'events' }}
+			</p>
 			<ul class="flex flex-col gap-8" v-show="filteredEvents.length > 0" ref="eventListRef">
 				<li v-for="(event, index) in filteredEvents" :key="event.id || index" class="transition-transform duration-200"
 					data-event-card :data-event-index="index">
+					<h2 v-if="event.savedGroup && (index === 0 || event.savedGroup !== filteredEvents[index - 1].savedGroup)"
+						class="mb-3 font-serif text-2xl font-bold">{{ event.savedGroup }}</h2>
 					<div
 						class="group relative bg-white/80 overflow-hidden rounded-[32px] border-4 border-black bg-white/85 px-4 py-5 shadow-[8px_8px_0_#1f1b2c] backdrop-blur transition-all duration-200 sm:px-8 sm:py-8 lg:hover:-translate-y-1 lg:hover:shadow-[16px_16px_0_#f15a24]">
 						<div
 							class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-[#ffe066] via-[#ff8ba7] to-[#8ec5ff] opacity-40 blur-3xl transition-opacity group-hover:opacity-60">
 						</div>
-						<div class="relative z-10 flex flex-col-reverse gap-6 lg:flex-row lg:items-start lg:gap-10">
-							<div class="flex flex-1 flex-col gap-5">
+						<div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+							<div class="flex min-w-0 flex-1 flex-col gap-3">
 								<p v-if="event.isSavedCopy && events.fetchEventsStatus === 'success'" class="font-sans text-xs text-[#1f1b2c]/70">Not in the current listings. Showing your saved copy.</p>
 								<div class="flex items-start gap-3 sm:gap-4">
 									<a :href="event.link" target="_blank" rel="noopener"
@@ -866,34 +830,19 @@ async function retryFetchEvents() {
 									</a>
 									<div class="ml-auto flex items-start gap-2">
 										<SaveButton :event="event" />
-										<VMenu v-if="event.source?.length" class="inline-flex">
-											<button type="button"
-												class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#1f1b2c] bg-white text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#f15a24] sm:h-9 sm:w-9">
-												<vue-feather type="info" class="h-4 w-4 sm:h-5 sm:w-5" />
-											</button>
-											<template #popper>
-												<div
-													class="min-w-[200px] rounded-md border-2 border-black bg-[#1f1b2c] px-3 py-3 font-sans text-xs text-white shadow-[4px_4px_0_#f15a24]">
-													<p class="font-bold uppercase tracking-[0.3em] text-[#ffe066]">
-														Sources
-													</p>
-													<a v-for="({ title, url }, index) in events.getSourcesData(
-														event.source
-													)" :key="index"
-														:href="url" target="_blank" class="mt-2 block text-left underline-offset-4 hover:underline">
-														{{ index
-															+ 1 }}.
-														{{ title
-														}}
-													</a>
-												</div>
-											</template>
-										</VMenu>
 									</div>
 								</div>
+								<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[#1f1b2c]/85">
+									<span v-if="event.datetime">{{ event.datetime }}</span>
+									<span v-if="event.datetime && (event.locationSummary.details || event.locationSummary.name)" aria-hidden="true">·</span>
+									<span>{{ event.locationSummary.details || event.locationSummary.name }}</span>
+									<span v-if="typeof event.price === 'string' && event.price.trim()">· {{ event.price }}</span>
+								</p>
 								<p class="font-sans text-sm leading-relaxed text-[#1f1b2c] sm:text-lg">
 									{{ event.description }}
 								</p>
+								<details class="rounded-xl border border-[#1f1b2c]/25 px-3">
+									<summary class="min-h-[44px] cursor-pointer py-2.5 text-sm font-semibold">Event details</summary>
 								<div class="grid items-start gap-3 sm:grid-cols-3 sm:gap-6">
 									<div
 										class="rounded-2xl border-2 border-dashed border-[#1f1b2c]/40 bg-[#ffe066]/30 px-3 py-2.5 sm:px-4 sm:py-3">
@@ -1007,6 +956,15 @@ async function retryFetchEvents() {
 										</div>
 									</div>
 								</div>
+									<div v-if="event.source?.length" class="py-3 text-sm">
+										<p class="font-semibold">Sources</p>
+										<ul class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+											<li v-for="(source, sourceIndex) in events.getSourcesData(event.source).filter(Boolean)" :key="sourceIndex">
+												<a :href="source.url" target="_blank" rel="noopener" class="underline underline-offset-4">{{ source.name }}</a>
+											</li>
+										</ul>
+									</div>
+								</details>
 							</div>
 							<div v-if="event.thumbnail" class="lg:flex-none lg:w-80">
 								<a :href="event.link" target="_blank"

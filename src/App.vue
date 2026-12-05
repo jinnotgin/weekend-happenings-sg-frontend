@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import VueFeather from "vue-feather";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
-import DropdownSelector from "@/components/DropdownSelector.vue";
+import { mapPlaces } from "@/utils/discovery.js";
+const AreaPicker = defineAsyncComponent(() => import("@/components/AreaPicker.vue"));
 import GlassSurface from "@/components/GlassSurface.vue";
 import overlayLogo from "@/assets/nowinsg_logo_withShadow.svg";
 
@@ -76,26 +77,45 @@ onMounted(() => {
 const timeRangeOptions = {
   anyTime: "any time",
   thisWeek: "this week",
-  thisWeekend: "this weekend",
   nextWeek: "next week",
   nextWeekend: "next weekend",
   thisMonth: "this month",
   nextMonth: "next month",
+  custom: "pick dates",
 };
 const activeTimeRange = ref("thisWeekend");
-function handleTimeRangeChange(newValue) {
-  events.triggerFakeLoading();
-  activeTimeRange.value = newValue;
-}
-
-const categoryOptions = computed(() => {
-  const savedCategories = isCurrentRoute("/saved") ? savedEvents.items.flatMap(({ event }) => event.category || []) : [];
-  return ["all", ...new Set([...events.categories, ...savedCategories])];
+const moreDates = computed({
+  get: () => ["today", "thisWeekend"].includes(activeTimeRange.value) ? "" : activeTimeRange.value,
+  set: (value) => { activeTimeRange.value = value; },
 });
-const activeCategory = ref("all");
-function handleCategoryChange(newValue) {
-  events.triggerFakeLoading();
-  activeCategory.value = newValue;
+const search = ref("");
+const startDate = ref("");
+const endDate = ref("");
+const activeCategories = ref([]);
+const showCategories = ref(false);
+const categoryOptions = computed(() => [...events.categories].sort((a, b) => a.localeCompare(b)));
+const showAreaPicker = ref(false);
+const mapButton = ref(null);
+const areaSelection = ref(null);
+const availablePlaces = computed(() => showAreaPicker.value ? mapPlaces(events.items) : []);
+function closeAreaPicker() {
+  showAreaPicker.value = false;
+  mapButton.value?.focus();
+}
+function applyMapArea(value) {
+  clearVenueFilter();
+  handleLocationChange("map");
+  areaSelection.value = value;
+}
+function resetFilters() {
+  search.value = "";
+  activeTimeRange.value = "thisWeekend";
+  startDate.value = "";
+  endDate.value = "";
+  activeCategories.value = [];
+  showCategories.value = false;
+  handleLocationChange("anywhere");
+  clearVenueFilter();
 }
 
 const preferredRegionOrder = [
@@ -158,8 +178,8 @@ const activeVenueName = computed(() => {
   );
 });
 function clearVenueFilter() {
+  if (!route.query.venue) return;
   const { venue, ...restQuery } = route.query;
-  events.triggerFakeLoading();
   router.replace({ query: restQuery });
 }
 const activeLocation = ref("anywhere");
@@ -172,6 +192,7 @@ const locationErrorMessage = ref("");
 const canRetryLocation = ref(false);
 
 function handleLocationChange(newValue) {
+  if (newValue !== "map") areaSelection.value = null;
   locationErrorMessage.value = "";
   canRetryLocation.value = false;
   if (newValue === "nearMe") {
@@ -190,6 +211,7 @@ function handleLocationChange(newValue) {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (activeLocation.value !== "nearMe") return;
         userLocation.value = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
@@ -198,6 +220,7 @@ function handleLocationChange(newValue) {
         events.triggerFakeLoading();
       },
       (error) => {
+        if (activeLocation.value !== "nearMe") return;
         locationStatus.value = "error";
         canRetryLocation.value = true;
         if (error.code === error.PERMISSION_DENIED) {
@@ -223,7 +246,6 @@ function handleLocationChange(newValue) {
   userLocation.value = null;
   locationStatus.value = "idle";
   activeLocation.value = newValue;
-  events.triggerFakeLoading();
 }
 
 function retryLocationRequest() {
@@ -337,9 +359,9 @@ const currentYear = new Date().getFullYear();
           >
             <span>
               <span>Now in </span>
-              <span class="hidden sm:inline">Singapore</span>
+              <span>Singapore</span>
             </span>
-            <span aria-hidden="true" class="text-3xl sm:text-4xl">🇸🇬</span>
+            <span aria-hidden="true" class="text-2xl sm:text-4xl">🇸🇬</span>
           </h1>
           <p
             class="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-[#f15a24] sm:mt-3 sm:text-base"
@@ -353,100 +375,73 @@ const currentYear = new Date().getFullYear();
           </p>
         </RouterLink>
 
-        <nav
-          class="flex flex-wrap justify-end gap-2 self-start sm:mt-0 sm:gap-3"
-        >
-          <RouterLink to="/" v-if="!isCurrentRoute('/') && !isCurrentRoute('/saved')">
-            <button
-              class="rounded-full border-2 border-black bg-white px-3 py-1 font-sans text-xs font-semibold uppercase tracking-[0.2em] text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] transition-transform hover:-translate-y-0.5 hover:shadow-[6px_6px_0_#f15a24] sm:px-4 sm:py-2 sm:text-sm sm:tracking-widest"
-            >
-              Home
-            </button>
-          </RouterLink>
-          <RouterLink v-if="isCurrentRoute('/') || isCurrentRoute('/saved')" :to="isCurrentRoute('/saved') ? '/' : '/saved'">
-            <button
-              class="flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-2 py-1 font-sans text-xs font-semibold uppercase tracking-[0.2em] text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] transition-transform hover:-translate-y-0.5 hover:bg-[#ffe066] hover:shadow-[6px_6px_0_#f15a24] sm:px-4 sm:py-2 sm:text-sm sm:tracking-widest"
-              :aria-label="`Saved (${savedEvents.count})`"
-              :aria-pressed="isCurrentRoute('/saved')"
-              :class="{ '!bg-[#ffe066]': isCurrentRoute('/saved') }"
-            >
-              <VueFeather
-                type="star"
-                class="h-4 w-4"
-                :fill="savedEvents.count ? 'currentColor' : 'none'"
-                aria-hidden="true"
-              />
-              <!-- icon-only on small screens so the title doesn't wrap -->
-              <span class="hidden sm:inline">Saved</span>
-            </button>
-          </RouterLink>
-          <RouterLink to="/about" v-if="!isCurrentRoute('/about')">
-            <button
-              class="rounded-full border-2 border-black bg-white px-3 py-1 font-sans text-xs font-semibold uppercase tracking-[0.2em] text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] transition-transform hover:-translate-y-0.5 hover:bg-[#ff8ba7] hover:shadow-[6px_6px_0_#f15a24] sm:px-4 sm:py-2 sm:text-sm sm:tracking-widest"
-            >
-              About
-            </button>
-          </RouterLink>
-        </nav>
       </div>
 
-      <h3
-        class="flex flex-wrap items-center justify-start gap-x-2 gap-y-1 leading-10 font-serif text-xs text-[#1f1b2c] sm:flex-nowrap sm:text-xl md:text-2xl"
-        v-show="isCurrentRoute('/') || isCurrentRoute('/saved')"
-      >
-        <span class="hidden lg:inline">{{ isCurrentRoute('/saved') ? 'Saved' : 'Explore' }}</span>
-        <DropdownSelector
-          class="text-xs sm:text-lg md:text-xl mr-1 sm:mr-2"
-          :options="categoryOptions"
-          :selectedValue="activeCategory"
-          @update:selectedValue="handleCategoryChange"
-        />
-        <span>events</span>
-        <DropdownSelector
-          class="text-xs sm:text-lg md:text-xl mr-1 sm:mr-2"
-          :options="timeRangeOptions"
-          :selectedValue="activeTimeRange"
-          @update:selectedValue="handleTimeRangeChange"
-        />
-        <template v-if="activeVenueId">
-          <span>at</span>
-          <button
-            type="button"
-            class="mr-1 flex items-center gap-2 rounded-full border-2 border-black bg-[#ffe066] px-3 py-1 font-sans text-xs uppercase tracking-[0.2em] text-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#ff8ba7] hover:shadow-[6px_6px_0_#f15a24] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8ec5ff]/60 sm:mr-2 sm:px-4 sm:py-1.5 sm:text-sm sm:tracking-[0.3em]"
-            :aria-label="`Showing events at ${activeVenueName}. Clear venue filter`"
-            @click="clearVenueFilter"
-          >
-            <span
-              class="max-w-[180px] truncate text-left text-xs sm:max-w-[260px] sm:text-base"
-              >{{ activeVenueName }}</span
-            >
-            <VueFeather
-              type="x"
-              size="24"
-              class="ml-1 h-3 w-3 sm:h-5 sm:w-5"
-              aria-hidden="true"
-            />
+      <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <RouterLink to="/" class="discovery-chip" :class="{ 'discovery-active': isCurrentRoute('/') }">Explore</RouterLink>
+        <RouterLink to="/saved" class="discovery-chip" :class="{ 'discovery-active': isCurrentRoute('/saved') }">
+          <VueFeather type="star" class="h-4 w-4" aria-hidden="true" />
+          Saved<span v-if="savedEvents.count"> ({{ savedEvents.count }})</span>
+        </RouterLink>
+        <RouterLink to="/about" class="ml-auto inline-flex min-h-[44px] items-center px-2 text-sm font-semibold underline underline-offset-4">About</RouterLink>
+      </nav>
+
+      <section v-if="isCurrentRoute('/')" class="space-y-3" aria-label="Find events">
+        <div>
+          <label for="event-search" class="mb-1 block text-sm font-semibold">Search events</label>
+          <input id="event-search" v-model="search" type="search" placeholder="Event, venue or neighbourhood"
+            class="min-h-[44px] w-full rounded-xl border-2 border-black bg-white px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button v-for="key in ['today', 'thisWeekend']" :key="key" type="button" class="discovery-chip"
+            :class="{ 'discovery-active': activeTimeRange === key }" :aria-pressed="activeTimeRange === key" @click="activeTimeRange = key">
+            {{ key === 'today' ? 'Today' : 'This weekend' }}
           </button>
-        </template>
-        <template v-else>
-          <span>in</span>
-          <DropdownSelector
-            class="text-xs sm:text-lg md:text-xl mr-1 sm:mr-2"
-            :options="locationOptions"
-            :selectedValue="activeLocation"
-            @update:selectedValue="handleLocationChange"
-          />
-        </template>
-        <span class="hidden sm:inline">!</span>
-      </h3>
+          <button type="button" ref="mapButton" class="discovery-chip max-w-full" @click="showAreaPicker = true">
+            <VueFeather type="map-pin" class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ areaSelection ? areaSelection.label + ' · ' + areaSelection.radius + ' km' : activeLocation === 'anywhere' ? 'Area' : locationOptions[activeLocation] }}</span>
+          </button>
+          <label class="inline-flex items-center gap-1 text-sm font-semibold">
+            <span class="sr-only">Date range</span>
+            <select v-model="moreDates" class="discovery-chip max-w-full">
+              <option value="" disabled>More dates</option>
+              <option v-for="(label, key) in timeRangeOptions" :key="key" :value="key">{{ label }}</option>
+            </select>
+          </label>
+          <button type="button" class="discovery-chip" :class="{ 'discovery-active': activeCategories.length }"
+            :aria-expanded="showCategories" aria-controls="event-categories" @click="showCategories = !showCategories">
+            Categories{{ activeCategories.length ? ' (' + activeCategories.length + ')' : '' }}
+          </button>
+          <button v-if="activeVenueId" type="button" class="discovery-chip discovery-active max-w-full" @click="clearVenueFilter">
+            <span class="truncate">{{ activeVenueName }}</span><span aria-hidden="true">×</span><span class="sr-only">Clear venue filter</span>
+          </button>
+          <button v-if="search || activeTimeRange !== 'thisWeekend' || activeLocation !== 'anywhere' || activeCategories.length || activeVenueId" type="button"
+            class="min-h-[44px] px-2 text-sm font-semibold underline underline-offset-4" @click="resetFilters">Reset</button>
+        </div>
+        <div v-if="activeTimeRange === 'custom'" class="flex flex-wrap gap-3 text-sm">
+          <label class="grid gap-1 font-semibold">From <input v-model="startDate" type="date" class="min-h-[44px] rounded-xl border-2 border-black bg-white px-2" /></label>
+          <label class="grid gap-1 font-semibold">To (optional) <input v-model="endDate" :min="startDate || undefined" type="date" class="min-h-[44px] rounded-xl border-2 border-black bg-white px-2" /></label>
+          <p v-if="startDate && endDate && endDate < startDate" role="alert" class="self-end text-[#a73517]">Choose an end date on or after the start.</p>
+        </div>
+        <fieldset v-show="showCategories" id="event-categories" class="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border-2 border-black/20 bg-white/60 px-3 pb-2">
+          <legend class="sr-only">Match any selected category</legend>
+          <label v-for="category in categoryOptions" :key="category" class="inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-sm capitalize">
+            <input v-model="activeCategories" type="checkbox" :value="category" class="h-4 w-4 accent-[#b84221]" />{{ category }}
+          </label>
+          <button v-if="activeCategories.length" type="button" class="min-h-[40px] text-sm font-semibold underline" @click="activeCategories = []">Clear categories</button>
+        </fieldset>
+        <AreaPicker v-if="showAreaPicker" :value="areaSelection" :places="availablePlaces" :regions="locationOptions"
+          @close="closeAreaPicker" @apply="applyMapArea" @region="(region) => { clearVenueFilter(); handleLocationChange(region); }" />
+      </section>
+      <p v-else-if="isCurrentRoute('/saved')" class="text-sm text-[#1f1b2c]/80">Your shortlist, saved in this browser.</p>
       <p
-        v-if="locationStatus === 'locating'"
+        v-if="isCurrentRoute('/') && locationStatus === 'locating'"
         class="mt-1 font-sans text-[11px] uppercase tracking-[0.25em] text-[#1f1b2c]/70 sm:text-xs"
       >
         Fetching events near you…
       </p>
       <div
-        v-else-if="locationErrorMessage"
+        v-else-if="isCurrentRoute('/') && locationErrorMessage"
         class="mt-1 flex flex-wrap items-center gap-2 font-sans text-[11px] uppercase tracking-[0.25em] text-[#f15a24] sm:text-xs"
       >
         <span>{{ locationErrorMessage }}</span>
@@ -466,7 +461,11 @@ const currentYear = new Date().getFullYear();
     <RouterView
       class="mx-auto w-full max-w-6xl"
       :activeTimeRange="activeTimeRange"
-      :activeCategory="activeCategory"
+      :activeCategories="activeCategories"
+      :search="search"
+      :startDate="startDate"
+      :endDate="endDate"
+      :areaSelection="areaSelection"
       :activeLocation="activeLocation"
       :userLocation="userLocation"
       :locationStatus="locationStatus"
@@ -594,4 +593,11 @@ const currentYear = new Date().getFullYear();
   text-shadow: 0 0 1px rgba(255, 255, 255, 0.3);
   letter-spacing: 0.22em;
 }
+</style>
+
+<style scoped>
+.discovery-chip {
+  @apply inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1 text-sm font-semibold text-[#1f1b2c] hover:bg-[#ffe066]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2;
+}
+.discovery-active { @apply bg-[#ffe066]; }
 </style>

@@ -363,8 +363,8 @@ test('malformed or unreadable storage keeps local saves usable', (t) => {
   assert.deepEqual([...a.savedIds].sort(), ['a', 'b']);
 });
 
-async function renderHome(activeLocation, path = '/', activeTimeRange = 'thisWeekend', activeCategory = 'all') {
-  const app = createSSRApp(HomeView, { activeTimeRange, activeCategory, activeLocation });
+async function renderHome(activeLocation, path = '/', activeTimeRange = 'thisWeekend', activeCategories = [], extra = {}) {
+  const app = createSSRApp(HomeView, { activeTimeRange, activeCategories, activeLocation, ...extra });
   app.use(pinia);
   app.component('VMenu', { template: '<div><slot /></div>' });
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: {} }, { path: '/saved', component: {} }] });
@@ -404,7 +404,7 @@ test('save button exposes short labels and disables saving without an event ID',
   assert.match(missing, /Save unavailable/);
 });
 
-test('saved list uses the same date, category, and area filters as the feed', async () => {
+test('saved list is independent of Explore filters and separates past events', async () => {
   const events = useEventsStore();
   const saved = useSavedEventsStore();
   const past = { ...fixture('e_past', 'Past exhibition'), category: ['Arts'], daterange: ['01 Jan 2001', '02 Jan 2001'] };
@@ -419,13 +419,26 @@ test('saved list uses the same date, category, and area filters as the feed', as
   assert.match(anyTime, /Current exhibition/);
   assert.match(anyTime, /Not in the current listings/);
   assert.doesNotMatch(anyTime, /Your list/);
-  const weekend = await renderHome('anywhere', '/saved');
-  assert.doesNotMatch(weekend, /Past exhibition/);
-  assert.match(weekend, /Current exhibition/);
-  const arts = await renderHome('anywhere', '/saved', 'anyTime', 'Arts');
-  assert.match(arts, /Past exhibition/);
-  assert.doesNotMatch(arts, /Current exhibition/);
-  const region = await renderHome('East', '/saved', 'anyTime');
-  assert.doesNotMatch(region, /data-event-card/);
-  assert.match(region, /No saved events match these filters/);
+  assert.ok(anyTime.indexOf("Current exhibition") < anyTime.indexOf("Past exhibition"));
+  assert.match(anyTime, /Past events/);
+  const narrowed = await renderHome('East', '/saved', 'today', ['Music'], { search: 'no matches' });
+  assert.match(narrowed, /Past exhibition/);
+  assert.match(narrowed, /Current exhibition/);
+});
+
+test('Explore combines search, a custom date, OR categories, and radius', async () => {
+  const events = useEventsStore();
+  const restricted = { name: 'Bugis Junction', approximate_gps: { lat: 1.299, lng: 103.856 } };
+  events.items = [
+    { ...fixture('e_match', 'Market workshop'), category: ['Markets'], locations: [restricted], daterange: ['2026-12-04', '2026-12-07'] },
+    { ...fixture('e_date', 'Outside date'), category: ['Music'], locations: [restricted], daterange: ['2026-12-03', '2026-12-03'] },
+    { ...fixture('e_search', 'Unrelated'), category: ['Music'], locations: [{ name: 'Other', approximate_gps: restricted.approximate_gps }], daterange: ['2026-12-05', '2026-12-05'] },
+    { ...fixture('e_area', 'Outside map radius'), category: ['Music'], locations: [{ ...restricted, approximate_gps: { lat: 1.44, lng: 103.8 } }], daterange: ['2026-12-05', '2026-12-05'] },
+  ];
+  events.fetchEventsStatus = 'success';
+  const html = await renderHome('map', '/', 'custom', ['Music', 'Markets'], {
+    search: 'bugis', startDate: '2026-12-05', areaSelection: { point: restricted.approximate_gps, radius: 1 },
+  });
+  assert.match(html, /Market workshop/);
+  assert.doesNotMatch(html, /Outside date|Outside map radius|Unrelated/);
 });

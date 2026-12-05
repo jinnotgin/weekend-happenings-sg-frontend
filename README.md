@@ -56,3 +56,22 @@ npm run build
 ```
 
 Tests exercise the stores and saved filtered view with mocked fetch/localStorage behavior, covering background venue loading, redirects, error recovery, filter-loading state, cross-tab saves, event identity, retained snapshots, and shared feed filters. The production build writes to `dist/`.
+
+## Explore and Saved
+
+Explore searches event titles, descriptions, categories, venues, regions, and MRT
+names in the downloaded feed. Multiple categories are combined with OR; the
+date, search, and area filters are combined with AND. Date filters use the
+Singapore calendar and include multi-day events that overlap the selected range.
+
+The Area picker accepts a map pin, a venue from the feed, or a regional filter.
+Radius filtering uses the feed's approximate venue coordinates; listings
+without coordinates can still appear in region or island-wide results.
+The map loads OpenStreetMap tiles only when opened, and “Near me” requests
+browser location only when selected. If usage grows, review the
+[OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/)
+and move to a suitable tile provider as needed. If tiles cannot load, the picker
+shows event locations and the bundled public-domain [Natural Earth](https://www.naturalearthdata.com/) coastline.
+
+Saved is independent of the Explore filters and keeps the existing browser-local
+storage. Saved items are grouped into upcoming, dates to confirm, and past events.
