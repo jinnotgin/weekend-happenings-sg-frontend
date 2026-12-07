@@ -12,5 +12,14 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
+  },
+  server: {
+    proxy: {
+      '/__data': {
+        target: 'https://data.nowinsg.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/__data/, ''),
+      }
+    }
   }
 })

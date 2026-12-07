@@ -20,6 +20,7 @@ This repository contains the Vue 3 single-page application that renders the publ
 - [Pinia](https://pinia.vuejs.org/) for state management of events, venue metadata, saved events, and loading state
 - [Vue Router](https://router.vuejs.org/) for client-side navigation between the main feed, saved events, and informational pages
 - [Tailwind CSS](https://tailwindcss.com/) and Floating Vue for styling and popovers
+- [Leaflet](https://leafletjs.com/) for interactive map radius selection with an offline Singapore coastline fallback
 
 ## Data Flow
 
@@ -38,7 +39,7 @@ Venue metadata loads in the background with a 15-second timeout covering the res
 
 Each event card has one star beside its title, replacing the separate external-link arrow. It saves the event's stable `id`, independently of its venues. The control uses “Save” / “Saved”; events without an ID remain browsable with saving disabled. The title and image open the event link.
 
-Saved toggles the same event feed to saved picks, using the same cards and date, category, and location filters. `/saved` is a linkable filtered view, not a separate layout. Select “any time” to include saved events outside the usual date windows. Existing `?venue=<id>` links still filter by venue independently.
+Saved opens `/saved`, a dedicated shortlist of your saved picks independent of Explore filters. Events are grouped into **Upcoming**, **Dates to confirm**, and **Past events**. Existing `?venue=<id>` links still filter by venue on Explore.
 
 Saved entries live in `localStorage` under `nowinsg:savedEvents:v1`. Each entry includes its original save time and a snapshot of event details. A successful feed refresh updates snapshots by event ID. Missing events remain readable in Saved with a saved-copy notice; a failed refresh keeps those copies available and offers Retry.
 
@@ -55,4 +56,12 @@ npm test
 npm run build
 ```
 
-Tests exercise the stores and saved filtered view with mocked fetch/localStorage behavior, covering background venue loading, redirects, error recovery, filter-loading state, cross-tab saves, event identity, retained snapshots, and shared feed filters. The production build writes to `dist/`.
+Tests exercise the stores, discovery filters, error state, and saved shortlist view with mocked fetch/localStorage behavior, covering background venue loading, redirects, error recovery, filter-loading state, cross-tab saves, event identity, retained snapshots, and discovery filters. The production build writes to `dist/`.
+
+## Explore and Saved
+
+Explore searches event titles, descriptions, categories, venues, regions, and MRT names in the downloaded feed. Multiple categories are combined with OR; the date, search, and area filters are combined with AND. Date filters use the Singapore calendar (`Asia/Singapore`) and include multi-day events that overlap the selected range (including `today` and custom `pick dates`).
+
+The Area picker accepts a regional filter, one-tap "Near me" geolocation (10 km radius), or a map pin + radius (`1`–`10` km) via venue/MRT autocomplete or tapping the map. Radius filtering uses the feed's approximate venue coordinates; listings without coordinates still appear in region or island-wide results. The map loads OpenStreetMap tiles only when opened, and “Near me” requests browser location only when selected. If usage grows, review the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) and move to a suitable tile provider as needed. If tiles cannot load, the picker shows event locations and the bundled public-domain [Natural Earth](https://www.naturalearthdata.com/) coastline.
+
+Saved is independent of the Explore filters and keeps the existing browser-local storage. Saved items are grouped into upcoming, dates to confirm, and past events.

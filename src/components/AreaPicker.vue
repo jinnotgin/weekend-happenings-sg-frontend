@@ -1,0 +1,364 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import VueFeather from "vue-feather";
+import outline from "@/assets/singapore-outline.json";
+import { normalizeSearch } from "@/utils/discovery.js";
+
+const props = defineProps({
+	value: Object,
+	places: { type: Array, default: () => [] },
+	regions: { type: Object, required: true },
+	activeLocation: { type: String, default: "anywhere" },
+});
+const emit = defineEmits(["close", "apply", "region"]);
+
+const RADIUS_OPTIONS = [1, 3, 5, 10];
+const DEFAULT_CENTER = [1.3521, 103.8198];
+
+const isNamedRegion = (location) =>
+	Boolean(
+		location &&
+			location !== "anywhere" &&
+			location !== "nearMe" &&
+			location !== "map" &&
+			Object.prototype.hasOwnProperty.call(props.regions, location)
+	);
+
+const dialog = ref(null);
+const surface = ref(null);
+const query = ref("");
+const point = ref(props.value?.point || null);
+const label = ref(props.value?.label || "");
+const radius = ref(props.value?.radius || 3);
+const region = ref(isNamedRegion(props.activeLocation) ? props.activeLocation : "anywhere");
+const mode = ref(props.value?.point || props.activeLocation === "map" ? "map" : "regions");
+const tilesUnavailable = ref(false);
+
+const regionEntries = computed(() =>
+	Object.entries(props.regions).filter(([key]) => key !== "anywhere" && key !== "nearMe")
+);
+
+const matches = computed(() => {
+	const terms = normalizeSearch(query.value).split(" ").filter(Boolean);
+	return terms.length
+		? props.places.filter((place) => terms.every((term) => place.search.includes(term))).slice(0, 7)
+		: [];
+});
+
+let map, circle, marker;
+
+function updateLayers() {
+	if (!map || !point.value) return;
+	const position = [point.value.lat, point.value.lng];
+	if (!circle) {
+		circle = L.circle(position, {
+			color: "#e0553a",
+			weight: 2,
+			fillColor: "#e0553a",
+			fillOpacity: 0.12,
+		}).addTo(map);
+	}
+	if (!marker) {
+		marker = L.circleMarker(position, {
+			radius: 7,
+			color: "#fffaf3",
+			weight: 3,
+			fillColor: "#e0553a",
+			fillOpacity: 1,
+		}).addTo(map);
+	}
+	circle.setLatLng(position).setRadius(Number(radius.value) * 1000);
+	marker.setLatLng(position);
+}
+
+function fitOrCenterMap() {
+	if (!map) return;
+	if (circle) {
+		map.fitBounds(circle.getBounds(), { maxZoom: 15, padding: [22, 22], animate: false });
+	} else {
+		const start = point.value ? [point.value.lat, point.value.lng] : DEFAULT_CENTER;
+		map.setView(start, point.value ? 13 : 11, { animate: false });
+	}
+}
+
+watch(mode, async (value) => {
+	if (value === "map") {
+		await nextTick();
+		map?.invalidateSize();
+		fitOrCenterMap();
+	}
+});
+
+function choose(place, pan = false) {
+	point.value = { lat: place.lat, lng: place.lng };
+	label.value = place.label || "Dropped pin";
+	if (pan) {
+		map?.stop();
+		query.value = "";
+		updateLayers();
+		if (circle) {
+			map?.fitBounds(circle.getBounds(), { maxZoom: 15, padding: [22, 22], animate: false });
+		}
+	}
+}
+
+onMounted(() => {
+	dialog.value.showModal();
+	const start = point.value || { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
+	map = L.map(surface.value, {
+		minZoom: 10,
+		maxZoom: 17,
+		scrollWheelZoom: false,
+		zoomAnimation: false,
+	}).setView([start.lat, start.lng], point.value ? 13 : 11);
+
+	// Natural Earth coastline keeps map picking usable if optional OSM tiles fail.
+	const pane = map.createPane("outline");
+	pane.style.zIndex = "190";
+	L.geoJSON(outline, {
+		pane: "outline",
+		interactive: false,
+		style: {
+			color: "#4b7561",
+			weight: 2,
+			fillColor: "#cde6bd",
+			fillOpacity: 1,
+		},
+	}).addTo(map);
+
+	for (const place of props.places) {
+		L.circleMarker([place.lat, place.lng], {
+			radius: 2.5,
+			stroke: false,
+			fillColor: "#355c58",
+			fillOpacity: 0.55,
+			interactive: false,
+		}).addTo(map);
+	}
+
+	L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+		attribution:
+			'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+		referrerPolicy: "strict-origin-when-cross-origin",
+	})
+		.on("tileerror", () => {
+			tilesUnavailable.value = true;
+		})
+		.on("tileload", () => {
+			tilesUnavailable.value = false;
+		})
+		.addTo(map);
+
+	map.on("click", ({ latlng }) => choose(latlng));
+	updateLayers();
+	fitOrCenterMap();
+});
+
+watch(point, updateLayers);
+watch(radius, () => {
+	updateLayers();
+	if (circle) {
+		map?.fitBounds(circle.getBounds(), { maxZoom: 15, padding: [22, 22], animate: false });
+	}
+});
+onBeforeUnmount(() => map?.remove());
+
+function close() {
+	dialog.value?.close();
+}
+
+function handleBackdropClick(event) {
+	if (event.target === dialog.value) {
+		close();
+	}
+}
+
+function apply() {
+	if (point.value) {
+		emit("apply", { point: point.value, radius: Number(radius.value), label: label.value });
+	}
+	close();
+}
+
+function selectRegion(selectedKey) {
+	region.value = selectedKey;
+	emit("region", selectedKey);
+	close();
+}
+</script>
+
+<template>
+	<dialog
+		ref="dialog"
+		aria-labelledby="map-picker-title"
+		class="m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-auto rounded-3xl bg-surface p-5 text-ink shadow-pop backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] sm:p-6"
+		@click="handleBackdropClick"
+		@close="emit('close')"
+	>
+		<div class="flex items-start justify-between gap-3">
+			<div>
+				<h2 id="map-picker-title" class="text-2xl font-bold text-ink">Where?</h2>
+				<p class="mt-0.5 text-sm text-ink-2">Pick a region, or drop a pin and choose a radius.</p>
+			</div>
+			<button
+				type="button"
+				aria-label="Close area picker"
+				class="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
+				autofocus
+				@click="close"
+			>
+				<vue-feather type="x" class="h-5 w-5" aria-hidden="true" />
+			</button>
+		</div>
+
+		<div class="mt-5 grid grid-cols-2 gap-2">
+			<button
+				type="button"
+				class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+				:class="activeLocation === 'anywhere' && !value?.point ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
+				:aria-pressed="activeLocation === 'anywhere' && !value?.point"
+				@click="selectRegion('anywhere')"
+			>
+				<vue-feather type="globe" class="h-4 w-4 shrink-0" aria-hidden="true" />
+				All Singapore
+			</button>
+			<button
+				type="button"
+				class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+				:class="activeLocation === 'nearMe' ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
+				:aria-pressed="activeLocation === 'nearMe'"
+				@click="selectRegion('nearMe')"
+			>
+				<vue-feather type="navigation" class="h-4 w-4 shrink-0" aria-hidden="true" />
+				<span>Near me <span class="font-normal opacity-70">10 km</span></span>
+			</button>
+		</div>
+
+		<div class="mt-5 grid grid-cols-2 rounded-full bg-sunken p-1" role="group" aria-label="Area selection method">
+			<button
+				type="button"
+				class="h-9 rounded-full text-sm font-medium transition-colors"
+				:class="mode === 'regions' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
+				:aria-pressed="mode === 'regions'"
+				@click="mode = 'regions'"
+			>
+				Regions
+			</button>
+			<button
+				type="button"
+				class="h-9 rounded-full text-sm font-medium transition-colors"
+				:class="mode === 'map' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
+				:aria-pressed="mode === 'map'"
+				@click="mode = 'map'"
+			>
+				Map radius
+			</button>
+		</div>
+
+		<div v-show="mode === 'regions'" class="mt-4 grid grid-cols-2 gap-2">
+			<button
+				v-for="[key, name] in regionEntries"
+				:key="key"
+				type="button"
+				class="flex min-h-[48px] items-center justify-between gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+				:class="activeLocation === key ? 'bg-accent-soft text-accent-ink ring-accent/50' : 'bg-surface ring-line hover:ring-ink/30'"
+				:aria-pressed="activeLocation === key"
+				@click="selectRegion(key)"
+			>
+				<span>{{ name }}</span>
+				<vue-feather v-if="activeLocation === key" type="check" class="h-4 w-4 shrink-0" aria-hidden="true" />
+			</button>
+		</div>
+
+		<div v-show="mode === 'map'" class="mt-4 space-y-3">
+			<form class="relative" @submit.prevent="matches.length && choose(matches[0], true)">
+				<label class="sr-only" for="map-place-search">Find a venue or MRT</label>
+				<vue-feather
+					type="search"
+					class="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-3"
+					aria-hidden="true"
+				/>
+				<input
+					id="map-place-search"
+					v-model="query"
+					type="search"
+					placeholder="Find a venue or MRT, e.g. Bugis"
+					class="h-10 w-full rounded-full bg-paper pl-10 pr-4 text-[15px] text-ink ring-1 ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent"
+				/>
+				<ul
+					v-if="matches.length"
+					class="absolute inset-x-0 top-full z-[1000] mt-1.5 max-h-56 overflow-auto rounded-xl bg-surface py-1 shadow-pop ring-1 ring-line"
+				>
+					<li v-for="place in matches" :key="place.label">
+						<button
+							type="button"
+							class="flex min-h-[40px] w-full items-center gap-2 px-3.5 text-left text-sm text-ink hover:bg-sunken"
+							@click="choose(place, true)"
+						>
+							<vue-feather type="map-pin" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+							{{ place.label }}
+						</button>
+					</li>
+				</ul>
+				<p v-else-if="query.trim()" class="mt-1.5 text-sm text-ink-2">
+					No places match. Tap the map to drop a pin instead.
+				</p>
+			</form>
+
+			<div
+				ref="surface"
+				class="area-map isolate h-[clamp(200px,34dvh,280px)] w-full overflow-hidden rounded-2xl ring-1 ring-line"
+				role="region"
+				aria-label="Interactive map of Singapore"
+			/>
+
+			<p v-if="tilesUnavailable" class="text-xs text-ink-3" role="status">
+				Street tiles unavailable. Showing the island outline and event locations.
+			</p>
+
+			<p class="flex items-center gap-1.5 break-words text-sm font-medium text-ink" aria-live="polite">
+				<vue-feather type="crosshair" class="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+				{{ label || "Tap the map to drop a pin." }}
+			</p>
+
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex items-center gap-1 rounded-full bg-sunken p-1" role="group" aria-label="Search radius">
+					<button
+						v-for="km in RADIUS_OPTIONS"
+						:key="km"
+						type="button"
+						class="h-8 flex-1 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors"
+						:class="radius === km ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
+						:aria-pressed="radius === km"
+						@click="radius = km"
+					>
+						{{ km }} km
+					</button>
+				</div>
+				<button
+					type="button"
+					:disabled="!point"
+					class="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-surface transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
+					@click="apply"
+				>
+					Show events
+				</button>
+			</div>
+		</div>
+	</dialog>
+</template>
+
+<style scoped>
+.area-map {
+	background: oklch(0.93 0.03 220);
+}
+.area-map :deep(.leaflet-control-zoom a) {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	color: oklch(0.22 0.018 40);
+}
+</style>

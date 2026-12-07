@@ -16,13 +16,19 @@ const handleClick = (event) => {
 </script>
 
 <template>
-	<!-- Invisible ::after halo extends the button to at least a 48px touch target -->
-	<button type="button"
-		class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#1f1b2c] shadow-[4px_4px_0_#1f1b2c] sm:h-9 sm:w-9 transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-inset-2 after:rounded-full after:content-[''] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#8ec5ff]/60"
+	<!-- ::after halo extends the 40px button to a 48px touch target -->
+	<button
+		type="button"
+		class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card ring-1 transition-[transform,background-color,color] duration-200 ease-out-quart after:absolute after:-inset-1 after:rounded-full after:content-[''] hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
 		:class="isSaved
-			? 'border-[#1f1b2c] bg-[#ffe066] text-[#f15a24] hover:bg-[#ffe066]/70'
-			: 'border-[#1f1b2c] bg-white text-[#f15a24] hover:bg-[#ffe066]/60'
-			" :disabled="!canSave" :aria-pressed="isSaved ? 'true' : 'false'" :aria-label="label" :title="label" @click="handleClick">
-		<vue-feather type="star" class="h-4 w-4" :fill="isSaved ? 'currentColor' : 'none'" aria-hidden="true" />
+			? 'bg-accent text-surface ring-accent'
+			: 'bg-surface/95 text-ink ring-ink/10 hover:text-accent-ink'"
+		:disabled="!canSave"
+		:aria-pressed="isSaved ? 'true' : 'false'"
+		:aria-label="label"
+		:title="label"
+		@click="handleClick"
+	>
+		<vue-feather type="star" class="h-[18px] w-[18px]" stroke-width="2.25" :fill="isSaved ? 'currentColor' : 'none'" aria-hidden="true" />
 	</button>
 </template>

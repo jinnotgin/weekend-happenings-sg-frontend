@@ -1,21 +1,19 @@
 <template>
-	<article
-		class="mx-auto flex w-full max-w-6xl flex-col gap-6 rounded-[36px] border-4 border-black bg-white/80 px-6 py-6 font-sans text-base leading-relaxed text-[#1f1b2c] shadow-[8px_8px_0_#1f1b2c] backdrop-blur sm:px-10 sm:py-10 sm:text-lg sm:shadow-[16px_16px_0_#1f1b2c]">
-		<div class="flex flex-col gap-3">
-			<p class="text-sm uppercase tracking-[0.4em] text-[#f15a24]">Origin Story</p>
-			<h1 class="text-3xl">Why "Now In Singapore"?</h1>
-		</div>
-		<p>As a Singaporean, I've often hear friends lament that,</p>
-		<p
-			class="mx-auto w-full rounded-2xl border-2 border-dashed border-[#1f1b2c]/40 bg-[#ffe066]/40 px-4 py-3 font-serif text-xl italic sm:mx-0 sm:ml-4 sm:w-11/12">
-			"There's nothing much to do here."
+	<article class="mx-auto flex w-full max-w-2xl flex-col gap-5 pt-4 text-[17px] leading-relaxed text-ink-2 sm:pt-10">
+		<p class="text-sm font-semibold text-accent-ink">Origin story</p>
+		<h1 class="-mt-2 font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-ink sm:text-5xl">
+			Why "Now In Singapore"?
+		</h1>
+		<p>As a Singaporean, I often hear friends lament that,</p>
+		<blockquote class="font-display text-2xl font-semibold leading-snug text-ink sm:text-3xl">
+			<span class="text-accent">“</span>There's nothing much to do here.<span class="text-accent">”</span>
+		</blockquote>
+		<p>
+			And I get it. Finding something exciting to do can feel like endless googling and sifting through countless
+			websites. 😢
 		</p>
 		<p>
-			And I get it. Trying to find exciting activities or events can often feel like a tiresome process of googling
-			endlessly and sifting through countless websites. 😢
-		</p>
-		<p>
-			That's exactly why "Now In Singapore" was created - it's a one-stop starter guide to discovering the pulse of
+			That's exactly why "Now In Singapore" was created: a one-stop starter guide to discovering the pulse of
 			Singapore! 🌟
 		</p>
 		<p>
@@ -24,45 +22,34 @@
 			reducing the hassle of finding the perfect outing.
 		</p>
 		<p>
-			It even uses Generative AI technologies 🤖 (like <a
-				href="https://blog.google/products/gemini/gemini-2-5-model-family-expands/" target="_blank"
-				class="underline decoration-2 decoration-[#f15a24] underline-offset-4">Gemini 2.5 Flash</a> and
-			<a href="https://openai.com/index/introducing-gpt-5/" target="_blank"
-				class="underline decoration-2 decoration-[#f15a24] underline-offset-4">GPT-5 mini</a>) to better compile,
-			summarise, and categorise information across different websites - so that you don't have to.
+			It even uses Generative AI 🤖 (like
+			<a href="https://blog.google/products/gemini/gemini-2-5-model-family-expands/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">Gemini 2.5 Flash</a>
+			and
+			<a href="https://openai.com/index/introducing-gpt-5/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">GPT-5 mini</a>)
+			to compile, summarise, and categorise information across different websites, so that you don't have to.
 		</p>
-		<div class="h-px w-full bg-gradient-to-r from-transparent via-[#1f1b2c]/40 to-transparent"></div>
-		<div class="flex flex-col gap-3">
-			<p class="text-sm uppercase tracking-[0.4em] text-[#f15a24]">Behind the scenes</p>
-			<h1 class="text-3xl">About Me</h1>
-		</div>
+
+		<hr class="my-6 border-line" />
+
+		<p class="text-sm font-semibold text-accent-ink">Behind the scenes</p>
+		<h2 class="-mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink">About me</h2>
 		<p>
 			Hello! I'm
-			<a href="https://itsjin.com"
-				class="underline decoration-2 decoration-[#8ec5ff] underline-offset-4 hover:text-[#f15a24]"
-				target="_blank">Jin</a>. I work in applied innovation, where I track early signals, build practical tools, and
-			study how new technologies change digital and human systems.
+			<a href="https://itsjin.com" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent" target="_blank" rel="noopener">Jin</a>.
+			I work in applied innovation, where I track early signals, build practical tools, and study how new technologies
+			change digital and human systems.
 		</p>
 		<p>
 			My current focus is AI in the software lifecycle: where it helps, where it creates new tradeoffs, and what it
 			takes for AI-enabled tools to survive contact with real workflows, messy information, and actual users.
 		</p>
-
 		<p>
 			Across public platforms, commercial workflows, and personal builds like this one, I keep coming back to the same
 			question: how do we make complex signals easier to understand and act on? You can learn more about my work from my
-			<a href="https://www.linkedin.com/in/jin-sg/"
-				class="underline decoration-2 decoration-[#8ec5ff] underline-offset-4 hover:text-[#f15a24]"
-				target="_blank">LinkedIn</a>,
-			<a href="https://github.com/jinnotgin"
-				class="underline decoration-2 decoration-[#8ec5ff] underline-offset-4 hover:text-[#f15a24]"
-				target="_blank">GitHub</a>,
+			<a href="https://www.linkedin.com/in/jin-sg/" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent" target="_blank" rel="noopener">LinkedIn</a>,
+			<a href="https://github.com/jinnotgin" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent" target="_blank" rel="noopener">GitHub</a>,
 			or
-			<a href="https://itsjin.com"
-				class="underline decoration-2 decoration-[#8ec5ff] underline-offset-4 hover:text-[#f15a24]"
-				target="_blank">personal site</a>.
+			<a href="https://itsjin.com" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent" target="_blank" rel="noopener">personal site</a>.
 		</p>
 	</article>
 </template>
-
-<style></style>
