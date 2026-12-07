@@ -80,14 +80,15 @@ function shortPlace(name) {
 			</component>
 
 			<!-- Ticket stub: the date at a glance -->
-			<div
-				v-if="stub"
-				class="ticket-stub absolute bottom-0 left-4 flex min-w-[3.75rem] flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
-				aria-hidden="true"
-			>
-				<span class="text-[11px] font-semibold text-accent-ink">{{ stub.label }}</span>
-				<span class="mt-1 whitespace-nowrap font-display text-[1.2rem] font-extrabold tracking-tight text-ink">{{ stub.main }}</span>
-				<span v-if="stub.sub" class="mt-1 text-[11px] font-medium text-ink-3">{{ stub.sub }}</span>
+			<!-- Shadow sits on a wrapper: the stub's perforation mask would clip its own shadow -->
+			<div v-if="stub" class="ticket-stub-shadow absolute bottom-0 left-4" aria-hidden="true">
+				<div
+					class="ticket-stub flex min-w-[3.75rem] flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
+				>
+					<span class="text-[11px] font-semibold text-accent-ink">{{ stub.label }}</span>
+					<span class="mt-1 whitespace-nowrap font-display text-[1.2rem] font-extrabold tracking-tight text-ink">{{ stub.main }}</span>
+					<span v-if="stub.sub" class="mt-1 text-[11px] font-medium text-ink-3">{{ stub.sub }}</span>
+				</div>
 			</div>
 
 			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -261,6 +262,11 @@ function shortPlace(name) {
 </template>
 
 <style scoped>
+/* Lifts the stub off pale photos (white posters, flyers) */
+.ticket-stub-shadow {
+	filter: drop-shadow(0 -1px 0 oklch(0.25 0.02 40 / 0.06)) drop-shadow(0 -2px 6px oklch(0.25 0.03 40 / 0.14));
+}
+
 /* Perforated top edge, like a torn ticket */
 .ticket-stub {
 	-webkit-mask: radial-gradient(circle 3px at 6px 0, transparent 97%, #000 100%) -1px 0 / 12px 100% repeat-x;

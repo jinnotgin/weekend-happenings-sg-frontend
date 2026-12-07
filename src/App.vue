@@ -52,6 +52,10 @@ onBeforeUnmount(() => {
 function handleOverlayBackToTop() {
 	window.scrollTo({ top: 0, behavior: "smooth" });
 }
+// The logo already points at "/"; when we're there, a click should still take you back to the top.
+function scrollHomeToTop() {
+	if (route.path === "/") handleOverlayBackToTop();
+}
 
 const events = useEventsStore();
 const savedEvents = useSavedEventsStore();
@@ -291,6 +295,17 @@ const hasActiveFilters = computed(() =>
 	)
 );
 
+// Bring the filter bar back under the sticky header; on desktop, also put the cursor in search.
+function jumpToFilters() {
+	const bar = filterBar.value;
+	if (!bar) return;
+	const headerHeight = 72;
+	window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - headerHeight - 12, behavior: "smooth" });
+	if (window.matchMedia("(pointer: fine)").matches) {
+		document.getElementById("event-search")?.focus({ preventScroll: true });
+	}
+}
+
 // Popovers open downward; if the bar sits low on screen, scroll it up first so they have room.
 const filterBar = ref(null);
 // A filter popover shouldn't float on after its bar has scrolled away under the sticky header.
@@ -322,21 +337,39 @@ const currentYear = new Date().getFullYear();
 		Skip to events
 	</a>
 
-	<transition name="fade">
-		<button
+	<!-- Floating dock once the filter bar is out of view: jump back to search/filters, or to the top.
+	     Light surface + ring so it reads over pale cards and the dark footer alike. -->
+	<transition name="dock">
+		<div
 			v-if="showOverlayHeader"
-			type="button"
-			aria-label="Back to top"
-			class="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-night text-cream shadow-pop transition-transform duration-200 ease-out-quart hover:-translate-y-0.5"
-			@click="handleOverlayBackToTop"
+			class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-5 sm:pb-5"
 		>
-			<VueFeather type="arrow-up" class="h-5 w-5" aria-hidden="true" />
-		</button>
+			<div class="pointer-events-auto flex items-center gap-1 rounded-full bg-surface p-1 shadow-pop ring-1 ring-ink/10">
+				<button
+					v-if="isCurrentRoute('/')"
+					type="button"
+					aria-label="Search and filters"
+					class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-sunken"
+					@click="jumpToFilters"
+				>
+					<VueFeather type="search" class="h-[18px] w-[18px]" aria-hidden="true" />
+				</button>
+				<span v-if="isCurrentRoute('/')" class="h-5 w-px bg-line" aria-hidden="true"></span>
+				<button
+					type="button"
+					aria-label="Back to top"
+					class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-sunken"
+					@click="handleOverlayBackToTop"
+				>
+					<VueFeather type="arrow-up" class="h-5 w-5" aria-hidden="true" />
+				</button>
+			</div>
+		</div>
 	</transition>
 
 	<header class="sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
 		<div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
-			<RouterLink to="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Now in Singapore, home">
+			<RouterLink to="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Now in Singapore, home" @click="scrollHomeToTop">
 				<!-- Mark: an interchange roundel -->
 				<svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0" aria-hidden="true">
 					<rect x="1" y="1" width="30" height="30" rx="9" fill="oklch(0.64 0.19 33)" />
@@ -677,7 +710,7 @@ const currentYear = new Date().getFullYear();
 	</main>
 
 	<footer class="bg-night text-cream/75">
-		<div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+		<div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pb-24 pt-10 text-sm sm:flex-row sm:pb-10 sm:items-center sm:justify-between sm:px-6">
 			<p>
 				Made by
 				<a href="https://jinn.me" class="font-medium text-cream underline decoration-accent underline-offset-4" target="_blank" rel="noopener">Jin</a>
@@ -700,6 +733,16 @@ const currentYear = new Date().getFullYear();
 .fade-enter-from,
 .fade-leave-to {
 	opacity: 0;
+}
+
+.dock-enter-active,
+.dock-leave-active {
+	transition: opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.dock-enter-from,
+.dock-leave-to {
+	opacity: 0;
+	transform: translateY(12px);
 }
 
 .search-input::-webkit-search-cancel-button {

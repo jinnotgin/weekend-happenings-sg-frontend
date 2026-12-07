@@ -19,6 +19,7 @@ import {
 } from "@/utils/discovery.js";
 import VueFeather from "vue-feather";
 import EventCard from "@/components/EventCard.vue";
+import RoundelMark from "@/components/RoundelMark.vue";
 
 const events = useEventsStore();
 const savedEvents = useSavedEventsStore();
@@ -184,6 +185,8 @@ const activeDates = computed(() =>
 	presetDateRange(props.activeTimeRange, { startDate: props.startDate, endDate: props.endDate })
 );
 const rangeLabel = computed(() => formatRangeLabel(activeDates.value));
+// Short settle after a filter change (events.triggerFakeLoading), shown in place, not as a full reload.
+const isFilterSettling = computed(() => !isSavedFilterActive.value && events.isFilterLoading);
 
 const searchableEvents = computed(() =>
 	events.items.map((event) => ({ event, text: searchIndex(event) }))
@@ -321,31 +324,25 @@ async function retryFetchEvents() {
 
 <template>
 	<div class="flex flex-col gap-6">
-		<!-- Loading: skeleton grid mirrors the real layout -->
+		<!-- First load of the events feed: the roundel's dot rides its line -->
 		<div
 			v-if="
 				!isSavedFilterActive &&
-				(events.displayEventsStatus === 'idle' || events.displayEventsStatus === 'fetching')
+				(events.fetchEventsStatus === 'idle' || events.fetchEventsStatus === 'fetching')
 			"
+			role="status"
 			aria-busy="true"
-			aria-label="Loading events"
+			class="flex flex-col items-center gap-4 py-20 text-center sm:py-28"
 		>
-			<div class="mb-5 h-5 w-40 animate-pulse rounded-md bg-sunken"></div>
-			<ul class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-				<li v-for="n in 6" :key="n" class="overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
-					<div class="aspect-[16/10] animate-pulse bg-sunken"></div>
-					<div class="space-y-3 p-5">
-						<div class="h-3 w-1/3 animate-pulse rounded bg-sunken"></div>
-						<div class="h-5 w-4/5 animate-pulse rounded bg-sunken"></div>
-						<div class="h-3 w-full animate-pulse rounded bg-sunken"></div>
-						<div class="h-3 w-2/3 animate-pulse rounded bg-sunken"></div>
-					</div>
-				</li>
-			</ul>
+			<RoundelMark motion="ride" class="h-16 w-16" />
+			<div>
+				<p class="font-display text-lg font-bold text-ink">Rounding up what's on</p>
+				<p class="mt-1 text-sm text-ink-2">Gigs, markets, shows and festivals…</p>
+			</div>
 		</div>
 
 		<div
-			v-else-if="!isSavedFilterActive && events.displayEventsStatus === 'error'"
+			v-else-if="!isSavedFilterActive && events.fetchEventsStatus === 'error'"
 			role="alert"
 			class="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center"
 		>
@@ -372,7 +369,7 @@ async function retryFetchEvents() {
 			</div>
 		</div>
 
-		<template v-else-if="isSavedFilterActive || events.displayEventsStatus === 'success'">
+		<template v-else-if="isSavedFilterActive || events.fetchEventsStatus === 'success'">
 			<div
 				v-if="isSavedFilterActive && events.fetchEventsStatus === 'error'"
 				role="alert"
@@ -400,16 +397,23 @@ async function retryFetchEvents() {
 			<div
 				v-if="
 					!isSavedFilterActive &&
-					events.displayEventsStatus === 'success' &&
+					events.fetchEventsStatus === 'success' &&
 					!isAwaitingLocationResults &&
 					filteredEvents.length > 0
 				"
 				class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
 			>
-				<p role="status" class="text-sm text-ink-2">
+				<p role="status" class="flex items-center text-sm text-ink-2">
 					<span class="font-semibold text-ink">{{ rangeLabel }}</span>
-					<span aria-hidden="true"> · </span>
+					<span aria-hidden="true">&nbsp;·&nbsp;</span>
 					<span>{{ filteredEvents.length }} {{ filteredEvents.length === 1 ? "event" : "events" }}</span>
+					<!-- Filter change: the mark draws itself beside the count while cards settle -->
+					<RoundelMark
+						v-if="isFilterSettling"
+						motion="draw"
+						class="ml-2 h-[18px] w-[18px]"
+					/>
+					<span v-if="isFilterSettling" class="sr-only">Updating results</span>
 				</p>
 				<p class="text-xs text-ink-3">Summarised by AI, so details may be inaccurate.<span class="hidden sm:inline"> Check before heading out.</span></p>
 			</div>
@@ -488,7 +492,9 @@ async function retryFetchEvents() {
 				v-show="filteredEvents.length > 0"
 				:key="group.label || 'all'"
 				:aria-label="group.label || undefined"
-				class="flex flex-col gap-4"
+				:aria-busy="isFilterSettling || undefined"
+				class="flex flex-col gap-4 transition-opacity duration-200 ease-out"
+				:class="{ 'opacity-[0.45]': isFilterSettling }"
 			>
 				<h2 v-if="group.label" class="flex items-baseline gap-2 text-xl font-semibold text-ink sm:text-2xl">
 					{{ group.label }}
@@ -513,7 +519,7 @@ async function retryFetchEvents() {
 
 			<p
 				v-show="filteredEvents.length > 0 && !isSavedFilterActive && formattedGenerationDate"
-				class="pt-4 text-center text-xs text-ink-3"
+				class="-mb-6 pt-4 text-center text-xs text-ink-3"
 			>
 				Events sourced on {{ formattedGenerationDate }}.
 			</p>
