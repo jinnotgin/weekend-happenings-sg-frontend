@@ -23,9 +23,11 @@
 		</p>
 		<p>
 			It even uses Generative AI 🤖 (like
-			<a href="https://blog.google/products/gemini/gemini-2-5-model-family-expands/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">Gemini 2.5 Flash</a>
+			<a href="https://openai.com/index/introducing-gpt-6-sol-and-luna/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">GPT-6 Luna</a>,
+			<a href="https://www.anthropic.com/claude-haiku-5-5" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">Claude Haiku 5.5</a>,
+			<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">Gemini 4 Hydrogen</a>
 			and
-			<a href="https://openai.com/index/introducing-gpt-5/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">GPT-5 mini</a>)
+			<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/" target="_blank" rel="noopener" class="font-medium text-ink underline decoration-accent/50 underline-offset-4 hover:decoration-accent">Gemini 3.5 Flash-Lite</a>)
 			to compile, summarise, and categorise information across different websites, so that you don't have to.
 		</p>
 

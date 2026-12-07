@@ -5,7 +5,8 @@ import VueFeather from "vue-feather";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { mapPlaces, presetDateRange, formatRangeLabel, matchesDates } from "@/utils/discovery.js";
-import { categoryMeta } from "@/utils/categories.js";
+import { categoryMeta, categoryBadgeStyle, categoryIconStyle } from "@/utils/categories.js";
+import { hideAllPoppers } from "floating-vue";
 import HeroStack from "@/components/HeroStack.vue";
 
 const AreaPicker = defineAsyncComponent(() => import("@/components/AreaPicker.vue"));
@@ -292,6 +293,13 @@ const hasActiveFilters = computed(() =>
 
 // Popovers open downward; if the bar sits low on screen, scroll it up first so they have room.
 const filterBar = ref(null);
+// A filter popover shouldn't float on after its bar has scrolled away under the sticky header.
+function closeFiltersWhenBarLeaves() {
+	const bar = filterBar.value;
+	if (bar && bar.getBoundingClientRect().bottom < 64) hideAllPoppers();
+}
+onMounted(() => window.addEventListener("scroll", closeFiltersWhenBarLeaves, { passive: true }));
+onBeforeUnmount(() => window.removeEventListener("scroll", closeFiltersWhenBarLeaves));
 function revealFilterBar() {
 	const bar = filterBar.value;
 	if (!bar) return;
@@ -302,14 +310,6 @@ function revealFilterBar() {
 	}
 }
 
-function tileStyle(category) {
-	const { hue } = categoryMeta(category);
-	return {
-		backgroundColor: `oklch(0.94 0.05 ${hue})`,
-		color: `oklch(0.34 0.1 ${hue})`,
-		"--tw-ring-color": `oklch(0.7 0.1 ${hue})`,
-	};
-}
 
 const currentYear = new Date().getFullYear();
 </script>
@@ -393,7 +393,7 @@ const currentYear = new Date().getFullYear();
 	<section
 		v-if="isCurrentRoute('/') || isCurrentRoute('/saved')"
 		class="relative overflow-hidden bg-night text-cream"
-		:class="isCurrentRoute('/') ? 'pb-[6.5rem] sm:pb-[6.75rem]' : 'pb-10 sm:pb-14'"
+		:class="isCurrentRoute('/') ? 'pb-[5.75rem] sm:pb-[5.625rem]' : 'pb-10 sm:pb-14'"
 		:aria-labelledby="isCurrentRoute('/') ? 'explore-title' : 'saved-title'"
 	>
 		<!-- A few of the current picks, fanned like postcards -->
@@ -571,20 +571,22 @@ const currentYear = new Date().getFullYear();
 									Clear
 								</button>
 							</div>
-							<div class="grid max-h-[55vh] grid-cols-2 gap-1.5 overflow-y-auto" role="group" aria-label="Event categories (any match)">
+							<div class="-mx-1 grid max-h-[55vh] grid-cols-2 gap-1.5 overflow-y-auto p-1" role="group" aria-label="Event categories (any match)">
 								<button
 									v-for="category in categoryOptions"
 									:key="category"
 									type="button"
-									class="flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left ring-1 transition-colors"
-									:class="activeCategories.includes(category) ? '' : 'ring-line hover:bg-sunken'"
-									:style="activeCategories.includes(category) ? tileStyle(category) : undefined"
+									class="flex min-h-[48px] items-center gap-2.5 rounded-xl px-2 text-left ring-1 transition-colors"
+									:class="activeCategories.includes(category) ? 'bg-accent-soft text-accent-ink ring-accent/60' : 'ring-line hover:bg-sunken'"
 									:aria-pressed="activeCategories.includes(category)"
 									@click="toggleCategory(category)"
 								>
-									<span class="text-lg leading-none" aria-hidden="true">{{ categoryMeta(category).emoji }}</span>
+									<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :style="categoryBadgeStyle(category)" aria-hidden="true">
+										<VueFeather :type="categoryMeta(category).icon" class="h-4 w-4" />
+									</span>
 									<span class="min-w-0 flex-1 text-[13px] font-semibold leading-tight">{{ category }}</span>
-									<span class="text-[11px] tabular-nums opacity-60">{{ categoryCounts.get(category) || 0 }}</span>
+									<VueFeather v-if="activeCategories.includes(category)" type="check" class="h-4 w-4 shrink-0" aria-hidden="true" />
+									<span v-else class="text-[11px] tabular-nums text-ink-3">{{ categoryCounts.get(category) || 0 }}</span>
 								</button>
 							</div>
 							<button
@@ -613,7 +615,7 @@ const currentYear = new Date().getFullYear();
 				:aria-label="`Remove category ${category}`"
 				@click="toggleCategory(category)"
 			>
-				<span aria-hidden="true">{{ categoryMeta(category).emoji }}</span>{{ category }}
+				<VueFeather :type="categoryMeta(category).icon" class="h-3.5 w-3.5" :style="categoryIconStyle(category)" aria-hidden="true" />{{ category }}
 				<VueFeather type="x" class="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
 			</button>
 			<button

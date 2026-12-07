@@ -217,16 +217,28 @@ export function formatRangeLabel([start, end] = []) {
 }
 
 /** Two-line ticket-stub date for a card: { top, bottom } e.g. { top: "6", bottom: "Dec" } or { top: "Until", bottom: "3 Jan" }. */
-export function dateStub(event) {
+/**
+ * The date tab on an event photo: a small label over the one date worth acting on.
+ *   one day            -> { label: "Sat",   main: "12 Dec" }
+ *   short run (<=4d)   -> { label: "Sat–Sun", main: "12–13 Dec" }
+ *   already running    -> { label: "Until", main: "3 Jan" }   (its start date is history)
+ *   starts later, long -> { label: "From",  main: "20 Dec", sub: "to 3 Jan" }
+ */
+export function dateStub(event, today = singaporeDate()) {
 	const range = eventDateRange(event?.daterange);
 	if (!range) return null;
 	const [start, end] = range;
-	if (isSentinelStartDate(start)) return { top: "Until", bottom: dayMonth.format(utcDate(end)) };
-	if (start === end) {
-		const [day, month] = dayMonth.format(utcDate(start)).split(" ");
-		return { top: day, bottom: month };
+	const weekday = (key) => shortDay.format(utcDate(key)).split(" ")[0];
+	if (start === end) return { label: weekday(start), main: dayMonth.format(utcDate(start)) };
+	if (isSentinelStartDate(start) || start <= today) return { label: "Until", main: dayMonth.format(utcDate(end)) };
+	const days = Math.round((utcDate(end) - utcDate(start)) / 86400000);
+	if (days <= 3) {
+		const [startDay, startMonth] = dayMonth.format(utcDate(start)).split(" ");
+		const [endDay, endMonth] = dayMonth.format(utcDate(end)).split(" ");
+		const main = startMonth === endMonth ? `${startDay}–${endDay} ${endMonth}` : `${startDay} ${startMonth} – ${endDay} ${endMonth}`;
+		return { label: `${weekday(start)}–${weekday(end)}`, main };
 	}
-	return { top: dayMonth.format(utcDate(start)), bottom: `to ${dayMonth.format(utcDate(end))}` };
+	return { label: "From", main: dayMonth.format(utcDate(start)), sub: `to ${dayMonth.format(utcDate(end))}` };
 }
 
 /** "Ends today" / "Ends tomorrow" / "3 days left" for long-running events close to closing. */

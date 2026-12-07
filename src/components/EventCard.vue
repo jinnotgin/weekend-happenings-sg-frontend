@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import VueFeather from "vue-feather";
 import SaveButton from "@/components/SaveButton.vue";
 import { useEventsStore } from "@/stores/events.js";
-import { categoryArtStyle, categoryMeta, categoryTagStyle } from "@/utils/categories.js";
+import { categoryArtStyle, categoryIconStyle, categoryMeta } from "@/utils/categories.js";
 import { dateStub, endingSoonLabel, parseMrt } from "@/utils/discovery.js";
 
 const props = defineProps({
@@ -13,6 +13,14 @@ const props = defineProps({
 
 const events = useEventsStore();
 const showMoreLocations = ref(false);
+const showAllHours = ref(false);
+// Opening hours can run to several lines ("Sun–Thu…", "Fri–Sat…", "Christmas Eve…"); show the first, fold the rest.
+const hourLines = computed(() =>
+	String(props.event.opening_hours || "")
+		.split("\n")
+		.map((line) => line.trim())
+		.filter(Boolean)
+);
 const thumbnailBroken = ref(false);
 
 const primaryCategory = computed(() => props.event.category?.[0] || "");
@@ -67,18 +75,19 @@ function shortPlace(name) {
 					@error="thumbnailBroken = true"
 				/>
 				<div v-else class="flex h-full w-full items-center justify-center" :style="categoryArtStyle(primaryCategory)">
-					<span class="text-6xl" aria-hidden="true">{{ categoryMeta(primaryCategory).emoji }}</span>
+					<VueFeather :type="categoryMeta(primaryCategory).icon" class="h-14 w-14" stroke-width="1.5" aria-hidden="true" />
 				</div>
 			</component>
 
 			<!-- Ticket stub: the date at a glance -->
 			<div
 				v-if="stub"
-				class="ticket-stub absolute bottom-0 left-4 flex min-w-[3.75rem] flex-col items-center rounded-t-xl bg-surface px-3 pb-1.5 pt-2 text-center leading-none"
+				class="ticket-stub absolute bottom-0 left-4 flex min-w-[3.75rem] flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
 				aria-hidden="true"
 			>
-				<span class="font-display text-[1.35rem] font-extrabold tracking-tight text-ink">{{ stub.top }}</span>
-				<span class="mt-1 text-[11px] font-semibold text-accent-ink">{{ stub.bottom }}</span>
+				<span class="text-[11px] font-semibold text-accent-ink">{{ stub.label }}</span>
+				<span class="mt-1 whitespace-nowrap font-display text-[1.2rem] font-extrabold tracking-tight text-ink">{{ stub.main }}</span>
+				<span v-if="stub.sub" class="mt-1 text-[11px] font-medium text-ink-3">{{ stub.sub }}</span>
 			</div>
 
 			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -103,13 +112,6 @@ function shortPlace(name) {
 				Not in the current listings. Showing your saved copy.
 			</p>
 
-			<div v-if="!stub || event.opening_hours" class="text-xs leading-relaxed text-ink-3">
-				<p v-if="!stub" class="font-medium text-ink-2">{{ event.displayDate || "Details coming soon" }}</p>
-				<template v-if="event.opening_hours">
-					<p v-for="(line, i) in event.opening_hours.split('\n')" :key="i">{{ line }}</p>
-				</template>
-			</div>
-
 			<p v-if="stub" class="sr-only">{{ event.displayDate }}</p>
 			<h3 class="font-display text-[1.15rem] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[1.25rem]">
 				<a
@@ -122,86 +124,117 @@ function shortPlace(name) {
 				<span v-else>{{ event.title }}</span>
 			</h3>
 
-			<p v-if="event.description" class="line-clamp-3 text-sm leading-relaxed text-ink-2">
+			<p v-if="event.description" class="line-clamp-6 text-sm leading-relaxed text-ink-2">
 				{{ event.description }}
 			</p>
 
-			<div class="mt-0.5 min-w-0 text-sm">
-				<p class="flex min-w-0 items-center gap-1.5 font-medium text-ink" :title="location.name">
-					<vue-feather type="map-pin" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-					<a
-						v-if="location.mapUrl"
-						:href="location.mapUrl"
-						target="_blank"
-						rel="noopener"
-						class="truncate hover:text-accent-ink hover:underline"
-						:aria-label="`${shortPlace(location.name)} (open in maps)`"
-					>{{ shortPlace(location.name) }}</a>
-					<span v-else class="truncate">{{ shortPlace(location.name) }}</span>
+			<!-- When + where: pinned to the bottom so they line up across a row of cards.
+			     Every row shares one icon column (14px + 8px gap) so text and MRT pills align. -->
+			<div class="mt-auto min-w-0 space-y-2.5 pt-2 text-[13px] leading-5 text-ink-2">
+				<p v-if="!stub" class="flex items-center gap-2 font-medium">
+					<vue-feather type="calendar" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+					{{ event.displayDate || "Details coming soon" }}
 				</p>
-				<p v-if="mrt" class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
-					<span class="flex shrink-0 gap-0.5">
-						<span
-							v-for="line in mrt.codes"
-							:key="line.code"
-							class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
-							:style="{ backgroundColor: line.colour }"
-						>{{ line.code }}</span>
-					</span>
-					<span class="truncate">{{ mrt.name }}</span>
-				</p>
-				<template v-if="location.additionalLocations">
-					<button
-						type="button"
-						class="-ml-1 mt-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-medium text-ink-2 hover:bg-sunken hover:text-ink"
-						:aria-expanded="showMoreLocations"
-						@click="showMoreLocations = !showMoreLocations"
-					>
-						<vue-feather
-							type="chevron-down"
-							class="h-3.5 w-3.5 transition-transform duration-200"
-							:class="{ 'rotate-180': showMoreLocations }"
-							aria-hidden="true"
-						/>
-						<span v-if="!showMoreLocations">
-							+{{ location.additionalLocations }} more location<span v-if="location.additionalLocations > 1">s</span>
-						</span>
-						<span v-else>Hide extra locations</span>
-					</button>
-					<ul v-if="showMoreLocations" class="mt-1 space-y-1.5 border-l border-line pl-3">
-						<li v-for="(other, i) in location.otherLocations" :key="i" class="text-xs">
+				<div v-if="hourLines.length" class="flex items-start gap-2">
+					<vue-feather type="clock" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+					<div class="min-w-0">
+						<p v-for="(line, i) in showAllHours ? hourLines : hourLines.slice(0, 1)" :key="i">
+							{{ line }}
+							<button
+								v-if="i === 0 && hourLines.length > 1 && !showAllHours"
+								type="button"
+								class="relative ml-1 text-xs font-medium text-ink-3 underline decoration-line underline-offset-2 after:absolute after:-inset-2 after:content-[''] hover:text-ink"
+								:aria-label="`Show ${hourLines.length - 1} more opening times`"
+								@click="showAllHours = true"
+							>+{{ hourLines.length - 1 }} more</button>
+						</p>
+					</div>
+				</div>
+				<div class="flex items-start gap-2">
+					<vue-feather type="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+					<div class="min-w-0 flex-1">
+						<p class="truncate font-medium text-ink" :title="location.name">
 							<a
-								v-if="other.mapUrl"
-								:href="other.mapUrl"
+								v-if="location.mapUrl"
+								:href="location.mapUrl"
 								target="_blank"
 								rel="noopener"
-								class="font-medium text-ink hover:text-accent-ink hover:underline"
-							>{{ shortPlace(other.name) }}</a>
-							<span v-else class="font-medium text-ink">{{ shortPlace(other.name) }}</span>
-						</li>
-					</ul>
-				</template>
+								class="hover:text-accent-ink hover:underline"
+								:aria-label="`${shortPlace(location.name)} (open in maps)`"
+							>{{ shortPlace(location.name) }}</a>
+							<span v-else>{{ shortPlace(location.name) }}</span>
+						</p>
+						<!-- MRT and the extra-locations toggle share one line -->
+						<p v-if="mrt || location.additionalLocations" class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+							<span v-if="mrt" class="flex min-w-0 items-center gap-1.5">
+								<span class="flex shrink-0 gap-0.5">
+									<span
+										v-for="line in mrt.codes"
+										:key="line.code"
+										class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
+										:style="{ backgroundColor: line.colour }"
+									>{{ line.code }}</span>
+								</span>
+								<span class="truncate">{{ mrt.name }}</span>
+							</span>
+							<button
+								v-if="location.additionalLocations"
+								type="button"
+								class="relative inline-flex items-center gap-0.5 font-medium text-ink-3 after:absolute after:-inset-2 after:content-[''] hover:text-ink"
+								:aria-expanded="showMoreLocations"
+								@click="showMoreLocations = !showMoreLocations"
+							>
+								<span v-if="mrt" class="mr-1 text-line" aria-hidden="true">·</span>
+								{{
+									showMoreLocations
+										? "Hide extra locations"
+										: `+${location.additionalLocations} more ${location.additionalLocations === 1 ? "location" : "locations"}`
+								}}
+								<vue-feather
+									type="chevron-down"
+									class="h-3 w-3 transition-transform duration-200"
+									:class="{ 'rotate-180': showMoreLocations }"
+									aria-hidden="true"
+								/>
+							</button>
+						</p>
+						<ul v-if="showMoreLocations" class="mt-1.5 space-y-1 border-l border-line pl-2.5 text-xs">
+							<li v-for="(other, i) in location.otherLocations" :key="i">
+								<a
+									v-if="other.mapUrl"
+									:href="other.mapUrl"
+									target="_blank"
+									rel="noopener"
+									class="font-medium text-ink hover:text-accent-ink hover:underline"
+								>{{ shortPlace(other.name) }}</a>
+								<span v-else class="font-medium text-ink">{{ shortPlace(other.name) }}</span>
+							</li>
+						</ul>
+					</div>
+				</div>
 			</div>
 
-			<div class="mt-auto flex items-end justify-between gap-3 pt-2">
-				<ul class="flex min-w-0 flex-wrap gap-1.5" aria-label="Categories">
+			<!-- Sources sits in a reserved slot at the end of the last tag line, so it never wraps onto a line alone -->
+			<div class="relative mt-2 border-t border-line/70 pt-2.5">
+				<ul class="flex flex-wrap gap-1.5" :class="{ 'pr-12': sources.length }" aria-label="Categories">
 					<li
 						v-for="category in event.category"
 						:key="category"
-						class="rounded-full px-2 py-0.5 text-[11px] font-medium leading-4"
-						:style="categoryTagStyle(category)"
+						class="inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-medium leading-4 text-ink-2"
 					>
+						<VueFeather :type="categoryMeta(category).icon" class="h-3 w-3 shrink-0" :style="categoryIconStyle(category)" aria-hidden="true" />
 						{{ category }}
 					</li>
 				</ul>
-				<VMenu v-if="sources.length" class="shrink-0" :distance="6" placement="top-end">
+				<VMenu v-if="sources.length" class="absolute bottom-0 right-0" :distance="6" placement="top-end">
 					<button
 						type="button"
-						aria-label="Event sources"
-						class="relative -mr-1.5 flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-medium leading-4 text-ink-3 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:bg-sunken hover:text-ink"
+						:aria-label="`Event sources (${sources.length})`"
+						:title="`Found on ${sources.length} ${sources.length === 1 ? 'source' : 'sources'}`"
+						class="relative -mr-1.5 flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-medium tabular-nums leading-4 text-ink-3 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:bg-sunken hover:text-ink"
 					>
 						<vue-feather type="info" class="h-3.5 w-3.5" aria-hidden="true" />
-						Sources
+						{{ sources.length }}
 					</button>
 					<template #popper>
 						<div class="max-h-[50vh] w-[min(17rem,85vw)] overflow-y-auto rounded-xl bg-surface p-2 text-ink shadow-pop ring-1 ring-line">

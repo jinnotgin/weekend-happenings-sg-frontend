@@ -1,16 +1,19 @@
-// Visual identity per category: a hue for tinted chips and an emoji for quick scanning.
+// Visual identity per category: a Feather icon for meaning, and a colour that matches it.
+// Colours follow what the icon shows (sun = gold, gift = festive red, coffee = brown) where there's an
+// obvious association; the rest are spaced around the wheel so neighbours in the grid stay distinct.
+// `l`/`c` tune lightness and chroma where a hue reads muddy at the default (yellow turns olive when dark).
 const KNOWN = {
-	"Music & Nightlife": { hue: 300, emoji: "🎶" },
-	"Arts & Culture": { hue: 20, emoji: "🎨" },
-	"Family & Kids": { hue: 85, emoji: "🧸" },
-	"Festive Celebrations": { hue: 150, emoji: "🎄" },
-	Outdoor: { hue: 135, emoji: "🌿" },
-	"Shopping & Markets": { hue: 55, emoji: "🛍️" },
-	"Exhibitions & Fairs": { hue: 250, emoji: "🖼️" },
-	"Theatre & Performance": { hue: 345, emoji: "🎭" },
-	"Food & Drink": { hue: 40, emoji: "🍜" },
-	"Sports & Fitness": { hue: 200, emoji: "🏃" },
-	"Workshops & Talks": { hue: 275, emoji: "💡" },
+	"Shopping & Markets": { hue: 355, c: 0.14, l: 0.58, icon: "shopping-bag" },
+	"Festive Celebrations": { hue: 27, c: 0.16, icon: "gift" },
+	"Food & Drink": { hue: 55, c: 0.09, l: 0.5, icon: "coffee" },
+	Outdoor: { hue: 85, c: 0.15, l: 0.66, icon: "sun" },
+	"Sports & Fitness": { hue: 150, icon: "activity" },
+	"Arts & Culture": { hue: 185, icon: "pen-tool" },
+	"Family & Kids": { hue: 225, icon: "smile" },
+	"Exhibitions & Fairs": { hue: 255, icon: "image" },
+	"Workshops & Talks": { hue: 278, icon: "book-open" },
+	"Music & Nightlife": { hue: 302, icon: "music" },
+	"Theatre & Performance": { hue: 328, icon: "film" },
 };
 
 function hashHue(name) {
@@ -20,23 +23,27 @@ function hashHue(name) {
 }
 
 export function categoryMeta(name) {
-	return KNOWN[name] || { hue: hashHue(name), emoji: "✨" };
+	return KNOWN[name] || { hue: hashHue(name), icon: "tag" };
 }
 
-/** Inline style for a tinted category tag. */
-export function categoryTagStyle(name) {
-	const { hue } = categoryMeta(name);
-	return {
-		backgroundColor: `oklch(0.95 0.04 ${hue})`,
-		color: `oklch(0.42 0.1 ${hue})`,
-	};
+/** Colour for a category's icon: the only place the category hue shows in lists. */
+export function categoryIconStyle(name) {
+	const { hue, l = 0.55, c = 0.13 } = categoryMeta(name);
+	return { color: `oklch(${l} ${c} ${hue})` };
+}
+
+/** Soft square behind a category icon (filter tiles). */
+export function categoryBadgeStyle(name) {
+	const { hue, l = 0.52, c = 0.13 } = categoryMeta(name);
+	return { backgroundColor: `oklch(0.955 ${Math.min(0.045, c / 3)} ${hue})`, color: `oklch(${l - 0.03} ${c} ${hue})` };
 }
 
 /** Inline style for an image placeholder when an event has no usable photo. */
 export function categoryArtStyle(name) {
 	const { hue } = categoryMeta(name);
 	return {
-		backgroundColor: `oklch(0.9 0.06 ${hue})`,
-		backgroundImage: `radial-gradient(circle at 78% 22%, oklch(0.95 0.05 ${(hue + 40) % 360}) 0, transparent 55%), radial-gradient(circle at 15% 90%, oklch(0.82 0.09 ${hue}) 0, transparent 60%)`,
+		color: `oklch(0.45 0.1 ${hue} / 0.55)`,
+		backgroundColor: `oklch(0.9 0.05 ${hue})`,
+		backgroundImage: `radial-gradient(circle at 78% 22%, oklch(0.95 0.04 ${(hue + 40) % 360}) 0, transparent 55%), radial-gradient(circle at 15% 90%, oklch(0.83 0.07 ${hue}) 0, transparent 60%)`,
 	};
 }
