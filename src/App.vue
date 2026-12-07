@@ -344,7 +344,7 @@ const currentYear = new Date().getFullYear();
 					<circle cx="13" cy="11" r="2.6" fill="oklch(0.27 0.05 168)" stroke="oklch(0.96 0.025 85)" stroke-width="1.6" />
 				</svg>
 				<span class="font-display text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
-					now<span class="text-accent">in</span><span class="hidden sm:inline">singapore</span><span class="sm:hidden">sg</span>
+					now<span class="text-accent sm:ml-[0.25em]">in</span><span class="hidden sm:ml-[0.25em] sm:inline">singapore</span><span class="sm:hidden">sg</span>
 				</span>
 			</RouterLink>
 
