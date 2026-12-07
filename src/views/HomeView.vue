@@ -411,7 +411,7 @@ async function retryFetchEvents() {
 					<span aria-hidden="true"> · </span>
 					<span>{{ filteredEvents.length }} {{ filteredEvents.length === 1 ? "event" : "events" }}</span>
 				</p>
-				<p class="text-xs text-ink-3">Summarised by AI from the sources, so details may be inaccurate. Check the event link before heading out.</p>
+				<p class="text-xs text-ink-3">Summarised by AI, so details may be inaccurate.<span class="hidden sm:inline"> Check before heading out.</span></p>
 			</div>
 
 			<div
