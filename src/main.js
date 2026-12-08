@@ -18,14 +18,13 @@ FloatingVue.options.themes.tooltip.delay.hide = 200;
 
 app.mount("#app");
 
-// Let the splash intro (index.html) finish before fading it out; skip the wait for reduced motion.
+// Let the splash intro (index.html) finish playing after first paint before fading it out.
 const splash = document.getElementById("splash");
 if (splash && document.documentElement.classList.contains("no-splash")) {
 	splash.remove();
 } else if (splash) {
-	const introMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1400;
-	setTimeout(() => {
+	Promise.resolve(window.__splashReady).then(() => {
 		splash.classList.add("is-done");
 		setTimeout(() => splash.remove(), 400);
-	}, Math.max(0, introMs - performance.now()));
+	});
 }

@@ -38,12 +38,24 @@
 			media="print"
 			onload="this.media='all'"
 		/>
+		<noscript>
+			<link
+				rel="stylesheet"
+				href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap"
+			/>
+		</noscript>
 		<!-- Splash: plays once per session while the app bundle loads; src/main.js dismisses it -->
 		<script>
 			try {
 				if (sessionStorage.getItem("splashSeen")) document.documentElement.classList.add("no-splash");
 				sessionStorage.setItem("splashSeen", "1");
 			} catch (e) {}
+			if (
+				!document.documentElement.classList.contains("no-splash") &&
+				document.visibilityState === "hidden"
+			) {
+				document.documentElement.classList.add("splash-paused");
+			}
 		</script>
 		<style>
 			#splash {
@@ -56,6 +68,7 @@
 				transition: opacity 0.35s ease-out, visibility 0.35s;
 			}
 			.no-splash #splash { display: none; }
+			.splash-paused #splash * { animation-play-state: paused !important; }
 			#splash.is-done { opacity: 0; visibility: hidden; }
 			#splash .stack { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 			#splash svg { width: 76px; height: 76px; overflow: visible; }
@@ -98,6 +111,69 @@
 				<div class="word">now <span>in</span> singapore</div>
 			</div>
 		</div>
+		<script>
+			(function () {
+				var root = document.documentElement;
+				var splash = document.getElementById("splash");
+				if (!splash || root.classList.contains("no-splash")) {
+					window.__splashReady = Promise.resolve();
+					return;
+				}
+				if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+					root.classList.remove("splash-paused");
+					window.__splashReady = Promise.resolve();
+					return;
+				}
+				var HOLD_MS = 300;
+				var FALLBACK_MS = 2200;
+				window.__splashReady = new Promise(function (resolve) {
+					var done = false;
+					var wordEnded = false;
+					var holdTimer;
+					var fallbackTimer;
+					var word = splash.querySelector(".word");
+					function finish() {
+						if (done) return;
+						done = true;
+						clearTimeout(holdTimer);
+						clearTimeout(fallbackTimer);
+						if (word) word.removeEventListener("animationend", onWordEnd);
+						document.removeEventListener("visibilitychange", onVisible);
+						resolve();
+					}
+					function onWordEnd(e) {
+						if (e && e.animationName && e.animationName !== "splash-rise") return;
+						wordEnded = true;
+						clearTimeout(fallbackTimer);
+						clearTimeout(holdTimer);
+						holdTimer = setTimeout(finish, HOLD_MS);
+					}
+					function startVisible() {
+						root.classList.remove("splash-paused");
+						var scheduleFallback = function () {
+							if (!done && !wordEnded) fallbackTimer = setTimeout(finish, FALLBACK_MS);
+						};
+						if (typeof requestAnimationFrame === "function") {
+							requestAnimationFrame(scheduleFallback);
+						} else {
+							scheduleFallback();
+						}
+					}
+					function onVisible() {
+						if (document.visibilityState === "visible") {
+							document.removeEventListener("visibilitychange", onVisible);
+							startVisible();
+						}
+					}
+					if (word) word.addEventListener("animationend", onWordEnd);
+					if (document.visibilityState === "hidden") {
+						document.addEventListener("visibilitychange", onVisible);
+					} else {
+						startVisible();
+					}
+				});
+			})();
+		</script>
 		<div id="app"></div>
 		<script type="module" src="/src/main.js"></script>
 	</body>
