@@ -284,8 +284,9 @@ function selectRegion(selectedKey) {
 					id="map-place-search"
 					v-model="query"
 					type="search"
+					enterkeyhint="search"
 					placeholder="Find a venue or MRT, e.g. Bugis"
-					class="h-10 w-full rounded-full bg-paper pl-10 pr-4 text-[15px] text-ink ring-1 ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent"
+					class="h-10 w-full rounded-full bg-paper pl-10 pr-4 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent sm:text-[15px]"
 				/>
 				<ul
 					v-if="matches.length"

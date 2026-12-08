@@ -1,13 +1,20 @@
 <script setup>
-import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import VueFeather from "vue-feather";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { mapPlaces, presetDateRange, formatRangeLabel, matchesDates } from "@/utils/discovery.js";
-import { categoryMeta, categoryBadgeStyle, categoryIconStyle } from "@/utils/categories.js";
+import { categoryMeta, categoryIconStyle } from "@/utils/categories.js";
 import { hideAllPoppers } from "floating-vue";
 import HeroStack from "@/components/HeroStack.vue";
+import DateFilterMenu from "@/components/DateFilterMenu.vue";
+import CategoryFilterMenu from "@/components/CategoryFilterMenu.vue";
+import {
+	computeQuickCloseScrollTop,
+	computeQuickFilterScrollTop,
+	shouldAutoCloseQuickSearchOnScroll,
+} from "@/utils/quickSearch.js";
 
 const AreaPicker = defineAsyncComponent(() => import("@/components/AreaPicker.vue"));
 
@@ -17,7 +24,9 @@ function isCurrentRoute(path) {
 	return route.path === path;
 }
 
+const headerRef = ref(null);
 const mainHeaderRef = ref(null);
+const mainContentRef = ref(null);
 const showOverlayHeader = ref(false);
 const cleanupObserver = ref(null);
 
@@ -31,11 +40,13 @@ onMounted(() => {
 		return;
 	}
 
+	const headerHeight = Math.round(headerRef.value?.getBoundingClientRect().height || 56);
 	const observer = new IntersectionObserver(
 		([entry]) => {
+			if (quickSearchOpen.value) return;
 			showOverlayHeader.value = !entry.isIntersecting;
 		},
-		{ threshold: 0 }
+		{ threshold: 0, rootMargin: `-${headerHeight + 2}px 0px 0px 0px` }
 	);
 
 	observer.observe(mainHeaderRef.value);
@@ -50,6 +61,7 @@ onBeforeUnmount(() => {
 });
 
 function handleOverlayBackToTop() {
+	closeQuickSearch({ alignFeed: false });
 	window.scrollTo({ top: 0, behavior: "smooth" });
 }
 // The logo already points at "/"; when we're there, a click should still take you back to the top.
@@ -88,7 +100,6 @@ const heroPhrases = {
 	anyTime: "coming up",
 	custom: "on your dates",
 };
-const rangeHint = (key) => (key === "anyTime" || key === "custom" ? "" : formatRangeLabel(presetDateRange(key)));
 const activeRangeLabel = computed(() =>
 	formatRangeLabel(presetDateRange(activeTimeRange.value, { startDate: startDate.value, endDate: endDate.value }))
 );
@@ -140,11 +151,19 @@ function toggleCategory(category) {
 
 const showAreaPicker = ref(false);
 const mapButton = ref(null);
+const quickAreaButton = ref(null);
+const areaPickerTrigger = ref(null);
 const areaSelection = ref(null);
 const availablePlaces = computed(() => (showAreaPicker.value ? mapPlaces(events.items) : []));
+function openAreaPicker(triggerEl) {
+	areaPickerTrigger.value = triggerEl || null;
+	showAreaPicker.value = true;
+}
 function closeAreaPicker() {
 	showAreaPicker.value = false;
-	mapButton.value?.focus();
+	const target = areaPickerTrigger.value?.value ?? areaPickerTrigger.value;
+	target?.focus?.({ preventScroll: true });
+	areaPickerTrigger.value = null;
 }
 function applyMapArea(value) {
 	clearVenueFilter();
@@ -295,26 +314,262 @@ const hasActiveFilters = computed(() =>
 	)
 );
 
-// Bring the filter bar back under the sticky header; on desktop, also put the cursor in search.
-function jumpToFilters() {
-	const bar = filterBar.value;
-	if (!bar) return;
-	const headerHeight = 72;
-	window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - headerHeight - 12, behavior: "smooth" });
-	if (window.matchMedia("(pointer: fine)").matches) {
-		document.getElementById("event-search")?.focus({ preventScroll: true });
+const heroSearchInput = ref(null);
+const dockSearchButton = ref(null);
+const quickSearchPanel = ref(null);
+const quickSearchInput = ref(null);
+const quickSearchOpen = ref(false);
+const quickSearchDirty = ref(false);
+const quickWhenOpen = ref(false);
+const quickTypeOpen = ref(false);
+const isQuickPopperOpen = computed(() => quickWhenOpen.value || quickTypeOpen.value);
+
+let lastScrollY = 0;
+let programmaticScroll = false;
+let programmaticScrollRaf = null;
+let programmaticScrollTimer = null;
+
+function clearProgrammaticScrollTimers() {
+	if (programmaticScrollRaf !== null && typeof cancelAnimationFrame === "function") {
+		cancelAnimationFrame(programmaticScrollRaf);
+		programmaticScrollRaf = null;
+	}
+	if (programmaticScrollTimer !== null) {
+		clearTimeout(programmaticScrollTimer);
+		programmaticScrollTimer = null;
 	}
 }
 
+function setProgrammaticScroll() {
+	clearProgrammaticScrollTimers();
+	programmaticScroll = true;
+	const release = () => {
+		programmaticScroll = false;
+	};
+	if (typeof requestAnimationFrame === "function") {
+		programmaticScrollRaf = requestAnimationFrame(() => {
+			programmaticScrollRaf = null;
+			programmaticScrollTimer = setTimeout(() => {
+				programmaticScrollTimer = null;
+				release();
+			}, 100);
+		});
+	} else {
+		programmaticScrollTimer = setTimeout(() => {
+			programmaticScrollTimer = null;
+			release();
+		}, 100);
+	}
+}
+
+function scrollToInstant(top) {
+	setProgrammaticScroll();
+	lastScrollY = top;
+	window.scrollTo({ top, behavior: "instant" });
+}
+
+function openQuickSearch() {
+	if (route.path !== "/") return;
+	quickSearchOpen.value = true;
+	quickSearchDirty.value = false;
+	setProgrammaticScroll();
+
+	const panel = quickSearchPanel.value;
+	const input = quickSearchInput.value;
+	// Remove inert and restore tabindex synchronously so iOS Safari opens the keyboard on one tap.
+	if (panel) {
+		panel.inert = false;
+		panel.removeAttribute("inert");
+	}
+	if (input) {
+		input.tabIndex = 0;
+		input.focus({ preventScroll: true });
+	}
+}
+
+async function closeQuickSearch({ restoreFocus = false, alignFeed = true } = {}) {
+	const wasOpen = quickSearchOpen.value;
+	const wasDirty = quickSearchDirty.value;
+	quickSearchOpen.value = false;
+	quickSearchDirty.value = false;
+	quickWhenOpen.value = false;
+	quickTypeOpen.value = false;
+	if (!wasOpen) return;
+
+	hideAllPoppers();
+	quickSearchInput.value?.blur();
+	setProgrammaticScroll();
+
+	await nextTick();
+	if (quickSearchOpen.value) return;
+
+	const headerHeight = Math.round(headerRef.value?.getBoundingClientRect().height || 56);
+	if (alignFeed && wasDirty && mainContentRef.value) {
+		const mainTop = mainContentRef.value.getBoundingClientRect().top;
+		const targetTop = computeQuickCloseScrollTop({
+			dirty: wasDirty,
+			scrollY: window.scrollY,
+			mainTop,
+			headerHeight,
+			scrollHeight: document.documentElement.scrollHeight,
+			innerHeight: window.innerHeight,
+		});
+		if (targetTop !== null) {
+			scrollToInstant(targetTop);
+		}
+	}
+
+	if (mainHeaderRef.value) {
+		showOverlayHeader.value = mainHeaderRef.value.getBoundingClientRect().top < headerHeight + 2;
+	}
+
+	if (restoreFocus && showOverlayHeader.value) {
+		await nextTick();
+		if (!quickSearchOpen.value && showOverlayHeader.value) {
+			dockSearchButton.value?.focus({ preventScroll: true });
+		}
+	}
+}
+
+function submitQuickSearch() {
+	closeQuickSearch({ restoreFocus: false, alignFeed: true });
+}
+
+function clearQuickSearch() {
+	search.value = "";
+	quickSearchInput.value?.focus({ preventScroll: true });
+}
+
+function toggleQuickSearch() {
+	if (quickSearchOpen.value) {
+		closeQuickSearch();
+	} else {
+		openQuickSearch();
+	}
+}
+
+watch(
+	[
+		search,
+		activeTimeRange,
+		startDate,
+		endDate,
+		activeCategories,
+		activeLocation,
+		areaSelection,
+		activeVenueId,
+	],
+	async () => {
+		if (!quickSearchOpen.value) return;
+		quickSearchDirty.value = true;
+		await nextTick();
+		if (!quickSearchOpen.value || !mainContentRef.value) return;
+		const headerHeight = headerRef.value?.getBoundingClientRect().height || 64;
+		const quickBarHeight = quickSearchPanel.value?.getBoundingClientRect().height || 0;
+		const mainTop = mainContentRef.value.getBoundingClientRect().top;
+		const targetTop = computeQuickFilterScrollTop({
+			scrollY: window.scrollY,
+			mainTop,
+			headerHeight,
+			quickBarHeight,
+		});
+		if (targetTop !== null) {
+			scrollToInstant(targetTop);
+		}
+	}
+);
+
+watch(
+	() => route.path,
+	(path) => {
+		if (path !== "/" && quickSearchOpen.value) {
+			closeQuickSearch({ alignFeed: false });
+		}
+	}
+);
+
 // Popovers open downward; if the bar sits low on screen, scroll it up first so they have room.
 const filterBar = ref(null);
-// A filter popover shouldn't float on after its bar has scrolled away under the sticky header.
-function closeFiltersWhenBarLeaves() {
+// A filter popover shouldn't float on after its bar has scrolled away under the sticky header,
+// unless the quick-search bar owns its own fixed popovers.
+function handleWindowScroll() {
+	const currentY = window.scrollY;
+	const isManualUpwardScroll = !programmaticScroll && currentY < lastScrollY;
+	lastScrollY = currentY;
+
+	const headerHeight = headerRef.value?.getBoundingClientRect().height || 64;
 	const bar = filterBar.value;
-	if (bar && bar.getBoundingClientRect().bottom < 64) hideAllPoppers();
+
+	if (quickSearchOpen.value) {
+		if (
+			shouldAutoCloseQuickSearchOnScroll({
+				quickSearchOpen: quickSearchOpen.value,
+				isManualUpwardScroll,
+				isInputFocused: document.activeElement === quickSearchInput.value,
+				hasOpenOverlay: isQuickPopperOpen.value || showAreaPicker.value,
+				filterBarTop: bar?.getBoundingClientRect().top ?? -1,
+				headerHeight,
+				quickBarHeight: quickSearchPanel.value?.getBoundingClientRect().height || 0,
+			})
+		) {
+			closeQuickSearch({ alignFeed: false });
+		}
+		return;
+	}
+
+	if (bar && bar.getBoundingClientRect().bottom < headerHeight) {
+		hideAllPoppers();
+	}
 }
-onMounted(() => window.addEventListener("scroll", closeFiltersWhenBarLeaves, { passive: true }));
-onBeforeUnmount(() => window.removeEventListener("scroll", closeFiltersWhenBarLeaves));
+
+function isEditableTarget(target) {
+	if (!target) return false;
+	const tagName = target.tagName;
+	return (
+		tagName === "INPUT" ||
+		tagName === "TEXTAREA" ||
+		tagName === "SELECT" ||
+		Boolean(target.isContentEditable)
+	);
+}
+
+function handleGlobalKeydown(event) {
+	if (route.path !== "/" || showAreaPicker.value) return;
+
+	if (event.key === "Escape" && quickSearchOpen.value) {
+		if (isQuickPopperOpen.value) {
+			hideAllPoppers();
+			return;
+		}
+		event.preventDefault();
+		closeQuickSearch({ restoreFocus: true });
+		return;
+	}
+
+	const isShortcut =
+		((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") ||
+		(event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditableTarget(event.target));
+
+	if (!isShortcut) return;
+
+	event.preventDefault();
+	if (showOverlayHeader.value) {
+		openQuickSearch();
+	} else {
+		heroSearchInput.value?.focus();
+	}
+}
+
+onMounted(() => {
+	lastScrollY = window.scrollY;
+	window.addEventListener("scroll", handleWindowScroll, { passive: true });
+	window.addEventListener("keydown", handleGlobalKeydown);
+});
+onBeforeUnmount(() => {
+	clearProgrammaticScrollTimers();
+	window.removeEventListener("scroll", handleWindowScroll);
+	window.removeEventListener("keydown", handleGlobalKeydown);
+});
 function revealFilterBar() {
 	const bar = filterBar.value;
 	if (!bar) return;
@@ -337,22 +592,30 @@ const currentYear = new Date().getFullYear();
 		Skip to events
 	</a>
 
-	<!-- Floating dock once the filter bar is out of view: jump back to search/filters, or to the top.
+	<!-- Floating dock once the filter bar is out of view: toggle quick search/filters, or to the top.
 	     Light surface + ring so it reads over pale cards and the dark footer alike. -->
 	<transition name="dock">
 		<div
-			v-if="showOverlayHeader"
+			v-if="showOverlayHeader && !quickSearchOpen"
 			class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:px-5 sm:pb-5"
 		>
 			<div class="pointer-events-auto flex items-center gap-1 rounded-full bg-surface p-1 shadow-pop ring-1 ring-ink/10">
 				<button
 					v-if="isCurrentRoute('/')"
+					ref="dockSearchButton"
 					type="button"
 					aria-label="Search and filters"
-					class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-sunken"
-					@click="jumpToFilters"
+					:aria-expanded="quickSearchOpen"
+					aria-controls="quick-search-bar"
+					class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-sunken"
+					@click="toggleQuickSearch"
 				>
 					<VueFeather type="search" class="h-[18px] w-[18px]" aria-hidden="true" />
+					<span
+						v-if="hasActiveFilters"
+						class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent ring-2 ring-surface"
+						aria-hidden="true"
+					></span>
 				</button>
 				<span v-if="isCurrentRoute('/')" class="h-5 w-px bg-line" aria-hidden="true"></span>
 				<button
@@ -367,7 +630,7 @@ const currentYear = new Date().getFullYear();
 		</div>
 	</transition>
 
-	<header class="sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
+	<header ref="headerRef" class="sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
 		<div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
 			<RouterLink to="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Now in Singapore, home" @click="scrollHomeToTop">
 				<!-- Mark: an interchange roundel -->
@@ -421,6 +684,202 @@ const currentYear = new Date().getFullYear();
 			</nav>
 		</div>
 	</header>
+
+	<!-- Quick Search & Filter bar: stays mounted on Explore so mobile focus opens the keyboard in one tap -->
+	<div
+		v-if="isCurrentRoute('/')"
+		id="quick-search-bar"
+		ref="quickSearchPanel"
+		role="region"
+		aria-label="Quick search and filters"
+		:inert="!quickSearchOpen || undefined"
+		:aria-hidden="!quickSearchOpen || undefined"
+		class="fixed inset-x-0 top-14 z-[29] border-b border-ink/10 bg-surface/95 shadow-lift backdrop-blur-md transition-[opacity,transform] duration-200 ease-out-quart sm:top-16"
+		:class="quickSearchOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'"
+	>
+		<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6 md:flex-nowrap md:py-2">
+			<form class="order-1 relative flex min-w-0 flex-1 items-center" @submit.prevent="submitQuickSearch">
+				<label for="quick-event-search" class="sr-only">Search events, venues, or MRTs</label>
+				<VueFeather type="search" aria-hidden="true" class="pointer-events-none absolute left-3.5 h-4 w-4 text-ink-3" />
+				<input
+					id="quick-event-search"
+					ref="quickSearchInput"
+					v-model="search"
+					type="search"
+					enterkeyhint="search"
+					autocomplete="off"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					placeholder="Search events, venues or MRT"
+					class="search-input h-10 w-full rounded-full bg-paper pl-10 pr-9 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent md:text-[15px]"
+				/>
+				<button
+					v-if="search"
+					type="button"
+					aria-label="Clear search"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					class="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-full text-ink-3 hover:bg-sunken hover:text-ink"
+					@click="clearQuickSearch"
+				>
+					<VueFeather type="x" class="h-3.5 w-3.5" aria-hidden="true" />
+				</button>
+				<button type="submit" class="sr-only" tabindex="-1">Search</button>
+			</form>
+
+			<div class="order-2 flex shrink-0 items-center gap-1.5 md:order-3">
+				<button
+					v-if="resultCount === null || resultCount > 0"
+					type="button"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					class="inline-flex h-10 items-center justify-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-surface transition-colors hover:bg-night"
+					@click="submitQuickSearch"
+				>
+					<template v-if="resultCount !== null">Show {{ resultCount }}</template>
+					<template v-else>Done</template>
+				</button>
+				<span
+					v-else
+					role="status"
+					class="inline-flex h-10 items-center px-2 text-xs font-medium tabular-nums text-ink-3"
+				>
+					0 results
+				</span>
+				<button
+					type="button"
+					aria-label="Close quick search"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					class="flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
+					@click="closeQuickSearch()"
+				>
+					<VueFeather type="x" class="h-4 w-4" aria-hidden="true" />
+				</button>
+			</div>
+
+			<div class="order-3 flex w-full items-center gap-1.5 overflow-x-auto px-0.5 py-0.5 scrollbar-none md:order-2 md:w-auto md:shrink-0">
+				<VDropdown
+					:distance="8"
+					:overflow-padding="12"
+					placement="bottom-start"
+					strategy="fixed"
+					:flip="false"
+					@show="quickWhenOpen = true"
+					@hide="quickWhenOpen = false"
+				>
+					<template #default="{ shown }">
+						<button
+							type="button"
+							class="quick-chip"
+							:class="{ 'is-open': shown, 'is-set': activeTimeRange !== 'thisWeekend' }"
+							:tabindex="quickSearchOpen ? 0 : -1"
+							aria-label="Choose dates"
+							:aria-expanded="shown"
+						>
+							<VueFeather
+								type="calendar"
+								class="h-3.5 w-3.5 shrink-0"
+								:class="activeTimeRange !== 'thisWeekend' ? '' : 'text-ink-3'"
+								aria-hidden="true"
+							/>
+							<span class="max-w-[9rem] truncate">{{ whenTriggerLabel }}</span>
+						</button>
+					</template>
+					<template #popper="{ hide }">
+						<DateFilterMenu
+							:active-time-range="activeTimeRange"
+							:start-date="startDate"
+							:end-date="endDate"
+							:time-range-options="timeRangeOptions"
+							@select-range="handleTimeRangeChange"
+							@update:start-date="(value) => (startDate = value)"
+							@update:end-date="(value) => (endDate = value)"
+							@close="hide()"
+						/>
+					</template>
+				</VDropdown>
+
+				<button
+					v-if="activeVenueId"
+					type="button"
+					class="quick-chip is-set"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					:aria-label="`Showing events at ${activeVenueName}. Clear venue filter`"
+					@click="clearVenueFilter"
+				>
+					<VueFeather type="map-pin" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+					<span class="max-w-[9rem] truncate">{{ activeVenueName }}</span>
+					<VueFeather type="x" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+				</button>
+				<button
+					v-else
+					ref="quickAreaButton"
+					type="button"
+					class="quick-chip"
+					:class="{ 'is-set': activeLocation !== 'anywhere' }"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					aria-label="Choose area or map radius"
+					@click="openAreaPicker(quickAreaButton)"
+				>
+					<VueFeather
+						type="map-pin"
+						class="h-3.5 w-3.5 shrink-0"
+						:class="activeLocation !== 'anywhere' ? '' : 'text-ink-3'"
+						aria-hidden="true"
+					/>
+					<span class="max-w-[9rem] truncate">{{ areaTriggerLabel }}</span>
+				</button>
+
+				<VDropdown
+					:distance="8"
+					:overflow-padding="12"
+					placement="bottom-end"
+					strategy="fixed"
+					:flip="false"
+					@show="quickTypeOpen = true"
+					@hide="quickTypeOpen = false"
+				>
+					<template #default="{ shown }">
+						<button
+							type="button"
+							class="quick-chip"
+							:class="{ 'is-open': shown, 'is-set': activeCategories.length }"
+							:tabindex="quickSearchOpen ? 0 : -1"
+							aria-label="Filter by categories"
+							:aria-expanded="shown"
+						>
+							<VueFeather
+								type="grid"
+								class="h-3.5 w-3.5 shrink-0"
+								:class="activeCategories.length ? '' : 'text-ink-3'"
+								aria-hidden="true"
+							/>
+							<span class="max-w-[9rem] truncate">{{ typeTriggerLabel }}</span>
+						</button>
+					</template>
+					<template #popper="{ hide }">
+						<CategoryFilterMenu
+							:category-options="categoryOptions"
+							:active-categories="activeCategories"
+							:category-counts="categoryCounts"
+							:active-time-range-phrase="heroPhrases[activeTimeRange]"
+							@toggle="toggleCategory"
+							@clear="activeCategories = []"
+							@close="hide()"
+						/>
+					</template>
+				</VDropdown>
+
+				<button
+					v-if="hasActiveFilters"
+					type="button"
+					:tabindex="quickSearchOpen ? 0 : -1"
+					class="inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
+					@click="resetFilters"
+				>
+					<VueFeather type="rotate-ccw" class="h-3 w-3" aria-hidden="true" />
+					Reset
+				</button>
+			</div>
+		</div>
+	</div>
 
 	<!-- Hero band (Explore + Saved) -->
 	<section
@@ -478,11 +937,14 @@ const currentYear = new Date().getFullYear();
 				<VueFeather type="search" aria-hidden="true" class="pointer-events-none absolute left-4 h-[18px] w-[18px] text-ink-3" />
 				<input
 					id="event-search"
+					ref="heroSearchInput"
 					v-model="search"
 					type="search"
+					enterkeyhint="search"
 					placeholder="Search events, venues or MRT"
-					class="search-input h-12 w-full rounded-2xl bg-transparent pl-11 pr-10 text-[15px] text-ink placeholder:text-ink-3 focus:bg-sunken/60 md:h-14 md:rounded-full"
+					class="search-input h-12 w-full rounded-2xl bg-transparent pl-11 pr-10 text-base text-ink placeholder:text-ink-3 focus:bg-sunken/60 md:h-14 md:rounded-full md:text-[15px]"
 					style="outline: none"
+					@keydown.enter.prevent="$event.target.blur()"
 				/>
 				<button
 					v-if="search"
@@ -511,44 +973,16 @@ const currentYear = new Date().getFullYear();
 						</button>
 					</template>
 					<template #popper="{ hide }">
-						<div class="w-[min(calc(100vw-24px),21rem)] rounded-2xl bg-surface p-1.5 text-ink shadow-pop ring-1 ring-line">
-							<button
-								v-for="(label, key) in timeRangeOptions"
-								v-show="key !== 'custom'"
-								:key="key"
-								type="button"
-								class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm transition-colors hover:bg-sunken"
-								:class="activeTimeRange === key ? 'bg-accent-soft font-semibold text-accent-ink hover:bg-accent-soft' : 'text-ink'"
-								@click="handleTimeRangeChange(key); hide()"
-							>
-								<span>{{ label }}</span>
-								<span class="text-xs font-normal text-ink-3">{{ rangeHint(key) }}</span>
-							</button>
-							<div class="mt-1 border-t border-line pt-1.5">
-								<button
-									type="button"
-									class="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-sm transition-colors hover:bg-sunken"
-									:class="activeTimeRange === 'custom' ? 'font-semibold text-accent-ink' : 'text-ink'"
-									@click="handleTimeRangeChange('custom')"
-								>
-									<VueFeather type="edit-3" class="h-4 w-4" aria-hidden="true" />
-									Pick your own dates
-								</button>
-								<div v-if="activeTimeRange === 'custom'" class="grid grid-cols-2 gap-2 px-2 pb-2 pt-1">
-									<label class="grid gap-1 text-xs font-medium text-ink-2">
-										From
-										<input v-model="startDate" type="date" class="h-10 w-full rounded-lg bg-paper px-2 text-sm text-ink ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-accent" />
-									</label>
-									<label class="grid gap-1 text-xs font-medium text-ink-2">
-										To (optional)
-										<input v-model="endDate" :min="startDate || undefined" type="date" class="h-10 w-full rounded-lg bg-paper px-2 text-sm text-ink ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-accent" />
-									</label>
-									<p v-if="startDate && endDate && endDate < startDate" role="alert" class="col-span-2 text-xs font-medium text-danger">
-										Choose an end date on or after the start date.
-									</p>
-								</div>
-							</div>
-						</div>
+						<DateFilterMenu
+							:active-time-range="activeTimeRange"
+							:start-date="startDate"
+							:end-date="endDate"
+							:time-range-options="timeRangeOptions"
+							@select-range="handleTimeRangeChange"
+							@update:start-date="(value) => (startDate = value)"
+							@update:end-date="(value) => (endDate = value)"
+							@close="hide()"
+						/>
 					</template>
 				</VDropdown>
 
@@ -570,7 +1004,7 @@ const currentYear = new Date().getFullYear();
 					class="filter-seg"
 					:class="{ 'is-set': activeLocation !== 'anywhere' }"
 					aria-label="Choose area or map radius"
-					@click="showAreaPicker = true"
+					@click="openAreaPicker(mapButton)"
 				>
 					<span class="filter-seg-label"><VueFeather type="map-pin" class="h-3 w-3" aria-hidden="true" />Where</span>
 					<span class="filter-seg-value">{{ areaTriggerLabel }}</span>
@@ -591,45 +1025,15 @@ const currentYear = new Date().getFullYear();
 						</button>
 					</template>
 					<template #popper="{ hide }">
-						<div class="w-[min(calc(100vw-24px),27rem)] rounded-2xl bg-surface p-3 text-ink shadow-pop ring-1 ring-line">
-							<div class="mb-2.5 flex items-center justify-between gap-2 px-1">
-								<p class="text-sm font-semibold">What are you in the mood for?</p>
-								<span class="sr-only">Counts are for {{ heroPhrases[activeTimeRange] }}.</span>
-								<button
-									v-if="activeCategories.length"
-									type="button"
-									class="text-xs font-medium text-ink-2 underline underline-offset-4 hover:text-ink"
-									@click="activeCategories = []"
-								>
-									Clear
-								</button>
-							</div>
-							<div class="-mx-1 grid max-h-[55vh] grid-cols-2 gap-1.5 overflow-y-auto p-1" role="group" aria-label="Event categories (any match)">
-								<button
-									v-for="category in categoryOptions"
-									:key="category"
-									type="button"
-									class="flex min-h-[48px] items-center gap-2.5 rounded-xl px-2 text-left ring-1 transition-colors"
-									:class="activeCategories.includes(category) ? 'bg-accent-soft text-accent-ink ring-accent/60' : 'ring-line hover:bg-sunken'"
-									:aria-pressed="activeCategories.includes(category)"
-									@click="toggleCategory(category)"
-								>
-									<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" :style="categoryBadgeStyle(category)" aria-hidden="true">
-										<VueFeather :type="categoryMeta(category).icon" class="h-4 w-4" />
-									</span>
-									<span class="min-w-0 flex-1 text-[13px] font-semibold leading-tight">{{ category }}</span>
-									<VueFeather v-if="activeCategories.includes(category)" type="check" class="h-4 w-4 shrink-0" aria-hidden="true" />
-									<span v-else class="text-[11px] tabular-nums text-ink-3">{{ categoryCounts.get(category) || 0 }}</span>
-								</button>
-							</div>
-							<button
-								type="button"
-								class="mt-2.5 flex h-10 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface hover:bg-night"
-								@click="hide()"
-							>
-								Done
-							</button>
-						</div>
+						<CategoryFilterMenu
+							:category-options="categoryOptions"
+							:active-categories="activeCategories"
+							:category-counts="categoryCounts"
+							:active-time-range-phrase="heroPhrases[activeTimeRange]"
+							@toggle="toggleCategory"
+							@clear="activeCategories = []"
+							@close="hide()"
+						/>
 					</template>
 				</VDropdown>
 			</div>
@@ -692,7 +1096,12 @@ const currentYear = new Date().getFullYear();
 
 	<div ref="mainHeaderRef" class="h-px" aria-hidden="true"></div>
 
-	<main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+	<main
+		id="main"
+		ref="mainContentRef"
+		class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
+		:class="{ 'quick-search-main-floor': quickSearchOpen }"
+	>
 		<RouterView
 			:activeTimeRange="activeTimeRange"
 			:activeCategories="activeCategories"
@@ -800,5 +1209,45 @@ const currentYear = new Date().getFullYear();
 }
 .filter-seg.is-set .filter-seg-label {
 	color: oklch(var(--accent-ink));
+}
+
+.quick-chip {
+	display: inline-flex;
+	height: 2.25rem;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 0.375rem;
+	border-radius: 9999px;
+	padding: 0 0.75rem;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: oklch(var(--ink));
+	background-color: oklch(var(--surface));
+	box-shadow: inset 0 0 0 1px oklch(var(--line));
+	transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+.quick-chip:hover,
+.quick-chip.is-open {
+	background-color: oklch(var(--sunken));
+	box-shadow: inset 0 0 0 1px oklch(var(--ink) / 0.3);
+}
+.quick-chip.is-set {
+	background-color: oklch(var(--accent-soft));
+	color: oklch(var(--accent-ink));
+	box-shadow: inset 0 0 0 1px oklch(var(--accent) / 0.4);
+}
+.quick-chip.is-set.is-open {
+	box-shadow: inset 0 0 0 1px oklch(var(--accent) / 0.6);
+}
+
+.quick-search-main-floor {
+	min-height: calc(100vh - 3.5rem);
+	min-height: calc(100dvh - 3.5rem);
+}
+@media (min-width: 640px) {
+	.quick-search-main-floor {
+		min-height: calc(100vh - 4rem);
+		min-height: calc(100dvh - 4rem);
+	}
 }
 </style>
