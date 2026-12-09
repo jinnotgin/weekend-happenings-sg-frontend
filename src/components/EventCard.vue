@@ -94,7 +94,7 @@ function shortPlace(name) {
 			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
 				<span
 					v-if="endingSoon"
-					class="inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-surface backdrop-blur-sm"
+					class="inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-surface backdrop-blur-sm"
 				>
 					<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true"></span>
 					{{ endingSoon }}
