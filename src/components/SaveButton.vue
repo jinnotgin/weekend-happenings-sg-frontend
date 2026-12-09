@@ -19,7 +19,7 @@ const handleClick = (event) => {
 	<!-- ::after halo extends the 40px button to a 48px touch target -->
 	<button
 		type="button"
-		class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card ring-1 transition-[transform,background-color,color] duration-200 ease-out-quart after:absolute after:-inset-1 after:rounded-full after:content-[''] hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+		class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card ring-1 transition-[scale,background-color,color] duration-200 ease-out-quart after:absolute after:-inset-1 after:rounded-full after:content-[''] hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
 		:class="isSaved
 			? 'bg-accent text-surface ring-accent'
 			: 'bg-surface/95 text-ink ring-ink/10 hover:text-accent-ink'"

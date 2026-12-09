@@ -171,37 +171,37 @@ const handlePressCancel = () => {
 
 @keyframes navBounceUp {
   0% {
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
 
   38% {
-    transform: translate(-50%, -14px) scale(1.04);
+    transform: translateY(-14px) scale(1.04);
   }
 
   65% {
-    transform: translate(-50%, 6px) scale(0.98);
+    transform: translateY(6px) scale(0.98);
   }
 
   100% {
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes navBounceDown {
   0% {
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
 
   38% {
-    transform: translate(-50%, 14px) scale(1.04);
+    transform: translateY(14px) scale(1.04);
   }
 
   65% {
-    transform: translate(-50%, -6px) scale(0.98);
+    transform: translateY(-6px) scale(0.98);
   }
 
   100% {
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 

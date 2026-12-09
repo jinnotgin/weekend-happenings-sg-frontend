@@ -670,7 +670,7 @@ const currentYear = new Date().getFullYear();
 					Saved
 					<span
 						v-if="savedEvents.count"
-						class="min-w-[1.25rem] rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-5 text-surface"
+						class="min-w-5 rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-5 text-surface"
 					>{{ savedEvents.count }}</span>
 				</RouterLink>
 				<RouterLink
@@ -694,7 +694,7 @@ const currentYear = new Date().getFullYear();
 		aria-label="Quick search and filters"
 		:inert="!quickSearchOpen || undefined"
 		:aria-hidden="!quickSearchOpen || undefined"
-		class="fixed inset-x-0 top-14 z-[29] border-b border-ink/10 bg-surface/95 shadow-lift backdrop-blur-md transition-[opacity,transform] duration-200 ease-out-quart sm:top-16"
+		class="fixed inset-x-0 top-14 z-29 border-b border-ink/10 bg-surface/95 shadow-lift backdrop-blur-md transition-[opacity,translate] duration-200 ease-out-quart sm:top-16"
 		:class="quickSearchOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'"
 	>
 		<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6 md:flex-nowrap md:py-2">
@@ -710,7 +710,7 @@ const currentYear = new Date().getFullYear();
 					autocomplete="off"
 					:tabindex="quickSearchOpen ? 0 : -1"
 					placeholder="Search events, venues or MRT"
-					class="search-input h-10 w-full rounded-full bg-paper pl-10 pr-9 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent md:text-[15px]"
+					class="search-input h-10 w-full rounded-full bg-paper pl-10 pr-9 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:bg-surface focus:outline-hidden focus:ring-2 focus:ring-accent md:text-[15px]"
 				/>
 				<button
 					v-if="search"
@@ -779,7 +779,7 @@ const currentYear = new Date().getFullYear();
 								:class="activeTimeRange !== 'thisWeekend' ? '' : 'text-ink-3'"
 								aria-hidden="true"
 							/>
-							<span class="max-w-[9rem] truncate">{{ whenTriggerLabel }}</span>
+							<span class="max-w-36 truncate">{{ whenTriggerLabel }}</span>
 						</button>
 					</template>
 					<template #popper="{ hide }">
@@ -805,7 +805,7 @@ const currentYear = new Date().getFullYear();
 					@click="clearVenueFilter"
 				>
 					<VueFeather type="map-pin" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-					<span class="max-w-[9rem] truncate">{{ activeVenueName }}</span>
+					<span class="max-w-36 truncate">{{ activeVenueName }}</span>
 					<VueFeather type="x" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 				</button>
 				<button
@@ -824,7 +824,7 @@ const currentYear = new Date().getFullYear();
 						:class="activeLocation !== 'anywhere' ? '' : 'text-ink-3'"
 						aria-hidden="true"
 					/>
-					<span class="max-w-[9rem] truncate">{{ areaTriggerLabel }}</span>
+					<span class="max-w-36 truncate">{{ areaTriggerLabel }}</span>
 				</button>
 
 				<VDropdown
@@ -851,7 +851,7 @@ const currentYear = new Date().getFullYear();
 								:class="activeCategories.length ? '' : 'text-ink-3'"
 								aria-hidden="true"
 							/>
-							<span class="max-w-[9rem] truncate">{{ typeTriggerLabel }}</span>
+							<span class="max-w-36 truncate">{{ typeTriggerLabel }}</span>
 						</button>
 					</template>
 					<template #popper="{ hide }">
@@ -885,7 +885,7 @@ const currentYear = new Date().getFullYear();
 	<section
 		v-if="isCurrentRoute('/') || isCurrentRoute('/saved')"
 		class="relative overflow-hidden bg-night text-cream"
-		:class="isCurrentRoute('/') ? 'pb-[5.75rem] sm:pb-[5.625rem]' : 'pb-10 sm:pb-14'"
+		:class="isCurrentRoute('/') ? 'pb-23 sm:pb-22.5' : 'pb-10 sm:pb-14'"
 		:aria-labelledby="isCurrentRoute('/') ? 'explore-title' : 'saved-title'"
 	>
 		<!-- A few of the current picks, fanned like postcards -->
@@ -928,7 +928,7 @@ const currentYear = new Date().getFullYear();
 	</section>
 
 	<!-- Search + filter bar: summaries first, details on demand -->
-	<div v-if="isCurrentRoute('/')" ref="filterBar" class="relative z-20 mx-auto -mt-[3.75rem] w-full max-w-6xl px-4 sm:-mt-[2.125rem] sm:px-6">
+	<div v-if="isCurrentRoute('/')" ref="filterBar" class="relative z-20 mx-auto -mt-15 w-full max-w-6xl px-4 sm:-mt-8.5 sm:px-6">
 		<div
 			class="flex flex-col rounded-[22px] bg-surface p-1.5 shadow-pop ring-1 ring-ink/5 md:flex-row md:items-stretch md:rounded-full"
 		>

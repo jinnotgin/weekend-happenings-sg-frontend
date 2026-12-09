@@ -33,11 +33,11 @@ const stubText = (event) => {
 </script>
 
 <template>
-	<ul class="stack relative h-[15.5rem] w-[26.5rem]" aria-label="Top picks">
+	<ul class="stack relative h-62 w-106" aria-label="Top picks">
 		<li
 			v-for="(event, i) in order(picks)"
 			:key="key(event, i)"
-			class="postcard absolute w-[11rem]"
+			class="postcard absolute w-44"
 			:style="{
 				left: slotFor(order(picks).length, i).left,
 				top: slotFor(order(picks).length, i).top,

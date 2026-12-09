@@ -45,7 +45,7 @@ const rangeHint = (key) =>
 					<input
 						:value="startDate"
 						type="date"
-						class="h-10 w-full rounded-lg bg-paper px-2 text-base text-ink ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-accent sm:text-sm"
+						class="h-10 w-full rounded-lg bg-paper px-2 text-base text-ink ring-1 ring-line focus:outline-hidden focus:ring-2 focus:ring-accent sm:text-sm"
 						@input="emit('update:startDate', $event.target.value)"
 					/>
 				</label>
@@ -55,7 +55,7 @@ const rangeHint = (key) =>
 						:value="endDate"
 						:min="startDate || undefined"
 						type="date"
-						class="h-10 w-full rounded-lg bg-paper px-2 text-base text-ink ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-accent sm:text-sm"
+						class="h-10 w-full rounded-lg bg-paper px-2 text-base text-ink ring-1 ring-line focus:outline-hidden focus:ring-2 focus:ring-accent sm:text-sm"
 						@input="emit('update:endDate', $event.target.value)"
 					/>
 				</label>

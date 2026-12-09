@@ -193,7 +193,7 @@ function selectRegion(selectedKey) {
 	<dialog
 		ref="dialog"
 		aria-labelledby="map-picker-title"
-		class="m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-auto rounded-3xl bg-surface p-5 text-ink shadow-pop backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] sm:p-6"
+		class="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-auto rounded-3xl bg-surface p-5 text-ink shadow-pop backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] sm:p-6"
 		@click="handleBackdropClick"
 		@close="emit('close')"
 	>
@@ -286,11 +286,11 @@ function selectRegion(selectedKey) {
 					type="search"
 					enterkeyhint="search"
 					placeholder="Find a venue or MRT, e.g. Bugis"
-					class="h-10 w-full rounded-full bg-paper pl-10 pr-4 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent sm:text-[15px]"
+					class="h-10 w-full rounded-full bg-paper pl-10 pr-4 text-base text-ink ring-1 ring-line placeholder:text-ink-3 focus:outline-hidden focus:ring-2 focus:ring-accent sm:text-[15px]"
 				/>
 				<ul
 					v-if="matches.length"
-					class="absolute inset-x-0 top-full z-[1000] mt-1.5 max-h-56 overflow-auto rounded-xl bg-surface py-1 shadow-pop ring-1 ring-line"
+					class="absolute inset-x-0 top-full z-1000 mt-1.5 max-h-56 overflow-auto rounded-xl bg-surface py-1 shadow-pop ring-1 ring-line"
 				>
 					<li v-for="place in matches" :key="place.label">
 						<button
@@ -319,7 +319,7 @@ function selectRegion(selectedKey) {
 				Street tiles unavailable. Showing the island outline and event locations.
 			</p>
 
-			<p class="flex items-center gap-1.5 break-words text-sm font-medium text-ink" aria-live="polite">
+			<p class="flex items-center gap-1.5 wrap-break-word text-sm font-medium text-ink" aria-live="polite">
 				<vue-feather type="crosshair" class="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
 				{{ label || "Tap the map to drop a pin." }}
 			</p>

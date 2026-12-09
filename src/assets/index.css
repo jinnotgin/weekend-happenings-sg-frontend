@@ -1,10 +1,70 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Design tokens. Colours wrap the OKLCH channel variables in :root below, which
+   scoped component styles also read directly, e.g. oklch(var(--ink) / 0.3).
+   `inline` puts oklch(var(--x)) straight into each utility, so opacity
+   modifiers like bg-ink/80 become color-mix() over the live value. */
+@theme inline {
+	--color-paper: oklch(var(--paper));
+	--color-surface: oklch(var(--surface));
+	--color-sunken: oklch(var(--sunken));
+	--color-ink: oklch(var(--ink));
+	--color-ink-2: oklch(var(--ink-2));
+	--color-ink-3: oklch(var(--ink-3));
+	--color-line: oklch(var(--line));
+	--color-accent: oklch(var(--accent));
+	--color-accent-ink: oklch(var(--accent-ink));
+	--color-accent-soft: oklch(var(--accent-soft));
+	--color-danger: oklch(var(--danger));
+	--color-night: oklch(var(--night));
+	--color-night-2: oklch(var(--night-2));
+	--color-cream: oklch(var(--cream));
+}
+
+@theme {
+	--font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+	--shadow-card: 0 1px 2px oklch(0.25 0.02 40 / 0.06), 0 1px 1px oklch(0.25 0.02 40 / 0.04);
+	--shadow-lift: 0 12px 32px -12px oklch(0.25 0.03 40 / 0.22), 0 2px 6px oklch(0.25 0.02 40 / 0.06);
+	--shadow-pop: 0 16px 48px -16px oklch(0.25 0.03 40 / 0.3), 0 2px 8px oklch(0.25 0.02 40 / 0.08);
+
+	--ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* v3 behaviour kept on purpose: v4 changed these defaults. */
+@layer base {
+	/* v4 borders default to currentcolor; v3 used gray-200 */
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--color-gray-200, currentcolor);
+	}
+
+	/* v4 buttons get cursor: default */
+	button:not(:disabled),
+	[role="button"]:not(:disabled) {
+		cursor: pointer;
+	}
+}
+
+@utility scrollbar-none {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+/* Soft fade at the edges of horizontally scrolling chip rows */
+@utility fade-x {
+	mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+}
 
 @layer base {
 	:root {
-		/* OKLCH channels; consumed via tailwind.config.js tokens */
+		/* OKLCH channels; wrapped as Tailwind colours in @theme above */
 		--paper: 0.982 0.008 75;
 		--surface: 0.997 0.003 75;
 		--sunken: 0.955 0.01 70;
@@ -68,19 +128,6 @@
 			transition-duration: 0.01ms !important;
 			animation-duration: 0.01ms !important;
 		}
-	}
-}
-
-@layer utilities {
-	.scrollbar-none {
-		scrollbar-width: none;
-	}
-	.scrollbar-none::-webkit-scrollbar {
-		display: none;
-	}
-	/* Soft fade at the edges of horizontally scrolling chip rows */
-	.fade-x {
-		mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
 	}
 }
 

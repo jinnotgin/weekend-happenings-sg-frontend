@@ -54,9 +54,9 @@ function shortPlace(name) {
 
 <template>
 	<article
-		class="group relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line transition-[box-shadow,transform] duration-300 ease-out-quart hover:-translate-y-0.5 hover:shadow-lift"
+		class="group relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line transition-[box-shadow,translate] duration-300 ease-out-quart hover:-translate-y-0.5 hover:shadow-lift"
 	>
-		<div class="relative aspect-[16/10] overflow-hidden bg-sunken">
+		<div class="relative aspect-16/10 overflow-hidden bg-sunken">
 			<component
 				:is="event.link ? 'a' : 'div'"
 				:href="event.link || undefined"
@@ -83,7 +83,7 @@ function shortPlace(name) {
 			<!-- Shadow sits on a wrapper: the stub's perforation mask would clip its own shadow -->
 			<div v-if="stub" class="ticket-stub-shadow absolute bottom-0 left-4" aria-hidden="true">
 				<div
-					class="ticket-stub flex min-w-[3.75rem] flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
+					class="ticket-stub flex min-w-15 flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
 				>
 					<span class="text-[11px] font-semibold text-accent-ink">{{ stub.label }}</span>
 					<span class="mt-1 whitespace-nowrap font-display text-[1.2rem] font-extrabold tracking-tight text-ink">{{ stub.main }}</span>
@@ -94,7 +94,7 @@ function shortPlace(name) {
 			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
 				<span
 					v-if="endingSoon"
-					class="inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-surface backdrop-blur-sm"
+					class="inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-surface backdrop-blur-xs"
 				>
 					<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true"></span>
 					{{ endingSoon }}
