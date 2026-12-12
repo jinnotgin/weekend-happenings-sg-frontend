@@ -558,7 +558,7 @@ test('event details show every opening time without expanding a control', async 
   assert.doesNotMatch(html, /more opening times/);
 });
 
-test('event gallery loads only the responsive cover and distinguishes organiser, venue, tickets and coverage', async () => {
+test('event gallery loads only the responsive cover and shows organiser, tickets and article without a venue homepage', async () => {
   const { normalizeMedia } = await import('../src/utils/eventMedia.js');
   const event = {
     ...fixture(), link: 'https://editor.example/show', thumbnail: 'cover.webp',
@@ -577,8 +577,8 @@ test('event gallery loads only the responsive cover and distinguishes organiser,
   assert.doesNotMatch(html, /full.webp|second.webp/);
   assert.match(html, /Organiser’s Instagram/);
   assert.match(html, /Get tickets/);
-  assert.match(html, /Venue ↗/);
-  assert.match(html, /Read event coverage/);
+  assert.doesNotMatch(html, /Venue ↗|gallery\.example/);
+  assert.match(html, /Read article/);
 });
 
 test('unsafe links and paths are discarded and legacy thumbnails still work', async () => {
@@ -595,4 +595,32 @@ test('unsafe links and paths are discarded and legacy thumbnails still work', as
   const html = await renderDetail({...fixture(),...media});
   assert.match(html,/a_B-12.jpg/);
   assert.doesNotMatch(html,/Photo 1 of|Next photo/);
+});
+
+test('tickets remain secondary even when selected as the only destination', async () => {
+  const { normalizeMedia } = await import('../src/utils/eventMedia.js');
+  const ticket = 'https://tickets.example/show';
+  for (const links of [{kind:'tickets'}, {kind:'official', tickets:ticket}, {kind:'tickets', official:ticket}]) {
+    const media = normalizeMedia({link:ticket, links}, 'https://data.example');
+    assert.equal(media.link, null);
+    const html = await renderDetail({...fixture(), ...media});
+    assert.equal(html.split(ticket).length, 2);
+    assert.match(html, /Get tickets/);
+    assert.doesNotMatch(html, /Visit event website|ticket-stub/);
+  }
+  const media = normalizeMedia({link:ticket, links:{kind:'tickets', official:'https://show.example/'}}, 'https://data.example');
+  const html = await renderDetail({...fixture(), ...media});
+  assert.match(html, /Visit event website.*Get tickets/s);
+});
+
+test('the listing and details use the same countdown badge after the date', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-12T04:00:00Z') });
+  const { default: EventFeed } = await server.ssrLoadModule('/src/components/EventFeed.vue');
+  const event = { ...fixture(), datetime: '28 Nov – 13 Dec 2026', daterange: ['28 Nov 2026', '13 Dec 2026'] };
+  const listing = await renderToString(createSSRApp(EventFeed, { groups: [{ items: [event] }] }).use(pinia));
+  const detail = await renderDetail(event);
+  const badge = html => html.match(/<span class="([^"]*bg-accent-soft[^"]*)"[^>]*><i [^>]*data-name="clock".*?Ends tomorrow\s*<\/span>/s)?.[1];
+  assert.ok(badge(listing));
+  assert.equal(badge(detail), badge(listing));
+  for (const html of [listing, detail]) assert.match(html, /13 Dec.*Ends tomorrow/s);
 });

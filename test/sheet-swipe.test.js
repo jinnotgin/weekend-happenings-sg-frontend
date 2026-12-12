@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSheetSwipe } from "../src/utils/sheetSwipe.js";
 
-function setup(t, { desktop = false, scrollTop = 0, header = false } = {}) {
+function setup(t, { desktop = false, scrollTop = 0, header = false, button = false, photo = false } = {}) {
 	t.mock.timers.enable({ apis: ["setTimeout"] });
 	globalThis.window = { matchMedia: (query) => ({ matches: desktop && query.includes("min-width") }) };
 	t.after(() => { delete globalThis.window; });
@@ -19,7 +19,9 @@ function setup(t, { desktop = false, scrollTop = 0, header = false } = {}) {
 	const swipe = createSheetSwipe();
 	function touch(timeStamp, clientY, clientX = 0) {
 		return {
-			currentTarget: sheet, target: { closest: (selector) => header && selector === "[data-sheet-header]" },
+			currentTarget: sheet, target: { closest: (selector) => selector === "[data-sheet-header]"
+				? header
+				: button && !(photo && selector.includes(":not([data-sheet-photo])")) },
 			touches: [{ clientX, clientY }], timeStamp, cancelable: true,
 			preventDefault() { this.prevented = true; },
 		};
@@ -71,6 +73,9 @@ test("cancelled touches restore the sheet without dismissing", (t) => {
 });
 
 for (const [label, options, y, x] of [
+	["ordinary button", { button: true }, 170, 0],
+	["sideways photo swipe", { button: true, photo: true }, 10, 80],
+	["scrolled photo", { button: true, photo: true, scrollTop: 30 }, 180, 0],
 	["desktop", { desktop: true }, 170, 0],
 	["scrolled content", { scrollTop: 50 }, 170, 0],
 	["upward scroll", {}, -20, 0],
@@ -83,3 +88,9 @@ for (const [label, options, y, x] of [
 		assert.equal(drag.release(110), true);
 	});
 }
+
+test("a downward drag on the photo button at the top dismisses the sheet", (t) => {
+	const drag = setup(t, { button: true, photo: true });
+	assert.ok(drag.move(180, 250, 10));
+	assert.equal(drag.release(300), false);
+});

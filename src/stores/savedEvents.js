@@ -13,6 +13,7 @@ const snapshot = (event) => ({
 	datetime: text(event.datetime),
 	opening_hours: text(event.opening_hours),
 	link: text(event.link),
+	links: { kind: text(event.links?.kind), tickets: text(event.links?.tickets) },
 	category: (Array.isArray(event.category) ? event.category : []).filter((value) => typeof value === "string"),
 	daterange: Array.isArray(event.daterange) ? event.daterange.slice(0, 2).map(text) : null,
 	locations: (Array.isArray(event.locations) ? event.locations : [])

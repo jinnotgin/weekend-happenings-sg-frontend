@@ -2,11 +2,12 @@
 import EventGallery from "./EventGallery.vue";
 import { actionLabel } from "@/utils/eventMedia.js";
 import { computed } from "vue";
+import EndingSoonBadge from "./EndingSoonBadge.vue";
 import VueFeather from "vue-feather";
 import SaveButton from "@/components/SaveButton.vue";
 import { useEventsStore } from "@/stores/events.js";
 import { categoryArtStyle, categoryIconStyle, categoryMeta } from "@/utils/categories.js";
-import { endingSoonLabel, formatEventDate, parseMrt } from "@/utils/discovery.js";
+import { formatEventDate, parseMrt } from "@/utils/discovery.js";
 
 const props = defineProps({
 	event: { type: Object, required: true },
@@ -38,8 +39,6 @@ const places = computed(() => {
 });
 const singlePlace = computed(() => places.value.length === 1 ? places.value[0] : null);
 const displayDate = computed(() => formatEventDate(props.event));
-const showTicket = computed(() => displayDate.value && displayDate.value.length <= 32);
-const endingSoon = computed(() => endingSoonLabel(props.event));
 
 // "https://www.honeykidsasia.com/..." -> "honeykidsasia.com"
 function domainOf(url) {
@@ -70,22 +69,7 @@ function shortPlace(name) {
 				</div>
 			</EventGallery>
 
-			<!-- Ticket stub: the date at a glance -->
-			<!-- Shadow sits on a wrapper: the stub's perforation mask would clip its own shadow -->
-			<div v-if="showTicket" class="ticket-stub-shadow pointer-events-none absolute inset-x-4 bottom-0 max-w-[65%]">
-				<p class="ticket-stub max-w-full truncate w-fit rounded-t-xl bg-surface px-3 pb-1 pt-3 text-sm font-semibold text-accent-ink">
-					{{ displayDate }}
-				</p>
-			</div>
-
-			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
-				<span
-					v-if="endingSoon"
-					class="inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-surface backdrop-blur-xs"
-				>
-					<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true"></span>
-					{{ endingSoon }}
-				</span>
+			<div class="absolute left-3 top-3">
 				<span v-if="event.isNew" class="rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-surface">
 					New<span class="sr-only">:</span>
 				</span>
@@ -100,6 +84,10 @@ function shortPlace(name) {
 				Not in the current listings. Showing your saved copy.
 			</p>
 
+			<p class="-mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-accent-ink">
+				<span class="wrap-anywhere">{{ displayDate || "Details coming soon" }}</span>
+				<EndingSoonBadge :event="event" />
+			</p>
 			<h3 class="font-display text-[1.15rem] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[1.25rem]">
 				<a
 					v-if="event.link"
@@ -116,10 +104,6 @@ function shortPlace(name) {
 			</p>
 
 			<div class="mt-auto min-w-0 space-y-2.5 pt-2 text-[13px] leading-5 text-ink-2">
-				<p v-if="!showTicket" class="flex items-center gap-2 font-medium">
-					<vue-feather type="calendar" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-					{{ displayDate || "Details coming soon" }}
-				</p>
 				<div v-if="hourLines.length" class="flex items-start gap-2">
 					<vue-feather type="clock" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
 					<div class="min-w-0 space-y-1 wrap-anywhere">
@@ -162,17 +146,6 @@ function shortPlace(name) {
 				</div>
 			</div>
 
-			<div v-if="event.socials?.length || event.links?.venue || (event.links?.tickets && event.links.tickets !== event.link)" class="flex flex-wrap gap-2 text-xs font-semibold">
-				<a v-if="event.links?.tickets && event.links.tickets !== event.link" :href="event.links.tickets" target="_blank" rel="noopener"
-					class="rounded-full bg-accent px-3 py-2 text-ink">Get tickets ↗</a>
-				<a v-if="event.links?.venue && event.links.venue !== event.link" :href="event.links.venue" target="_blank" rel="noopener"
-					class="rounded-full bg-sunken px-3 py-2">Venue ↗</a>
-				<a v-for="account in event.socials" :key="account.url" :href="account.url" target="_blank" rel="noopener"
-					class="inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-2 hover:underline">
-					<VueFeather :type="['Instagram','Facebook','YouTube'].includes(account.platform) ? account.platform.toLowerCase() : 'external-link'" class="size-3.5" aria-hidden="true" />
-					{{ account.entity === 'organiser' ? 'Organiser’s ' : account.entity === 'venue' ? 'Venue’s ' : '' }}{{ account.platform }}{{ account.type === 'post' ? ' post' : '' }}
-				</a>
-			</div>
 			<div v-if="event.link || singlePlace?.mapUrl" class="mt-2 flex items-stretch gap-2.5">
 				<a
 					v-if="singlePlace?.mapUrl"
@@ -202,7 +175,21 @@ function shortPlace(name) {
 					{{ actionLabel(event.links?.kind) }} <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
 				</a>
 			</div>
-			<div class="relative mt-2 border-t border-line/70 pt-2.5">
+			<div v-if="event.links?.tickets || event.socials?.length" class="divide-y divide-line/70 overflow-hidden rounded-xl bg-sunken/60 text-sm font-semibold text-night">
+				<a v-if="event.links?.tickets" :href="event.links.tickets" target="_blank" rel="noopener"
+					class="flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-sunken">
+					<VueFeather type="tag" class="size-4" aria-hidden="true" />
+					Get tickets
+					<VueFeather type="arrow-up-right" class="ml-auto size-4" aria-hidden="true" />
+				</a>
+				<a v-for="account in event.socials" :key="account.url" :href="account.url" target="_blank" rel="noopener"
+					class="flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-sunken">
+					<VueFeather :type="['Instagram','Facebook','YouTube'].includes(account.platform) ? account.platform.toLowerCase() : 'external-link'" class="size-4" aria-hidden="true" />
+					{{ account.entity === 'organiser' ? 'Organiser’s ' : account.entity === 'venue' ? 'Venue’s ' : '' }}{{ account.platform }}{{ account.type === 'post' ? ' post' : '' }}
+					<VueFeather type="arrow-up-right" class="ml-auto size-4" aria-hidden="true" />
+				</a>
+			</div>
+			<div class="relative border-t border-line/70 pt-2.5">
 				<ul class="flex flex-wrap gap-1.5" aria-label="Categories">
 					<li
 						v-for="category in event.category"
@@ -228,16 +215,3 @@ function shortPlace(name) {
 		</div>
 	</article>
 </template>
-
-<style scoped>
-/* Lifts the stub off pale photos (white posters, flyers) */
-.ticket-stub-shadow {
-	filter: drop-shadow(0 -1px 0 oklch(0.25 0.02 40 / 0.06)) drop-shadow(0 -2px 6px oklch(0.25 0.03 40 / 0.14));
-}
-
-/* Perforated top edge, like a torn ticket */
-.ticket-stub {
-	-webkit-mask: radial-gradient(circle 3px at 6px 0, transparent 97%, #000 100%) -1px 0 / 12px 100% repeat-x;
-	mask: radial-gradient(circle 3px at 6px 0, transparent 97%, #000 100%) -1px 0 / 12px 100% repeat-x;
-}
-</style>

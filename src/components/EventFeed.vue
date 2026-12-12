@@ -1,11 +1,12 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import EndingSoonBadge from "./EndingSoonBadge.vue";
 import VueFeather from "vue-feather";
 import EventCard from "./EventCard.vue";
 import SaveButton from "./SaveButton.vue";
 import { categoryArtStyle, categoryMeta } from "@/utils/categories.js";
 import { createSheetSwipe } from "@/utils/sheetSwipe.js";
-import { dateStub } from "@/utils/discovery.js";
+import { listingDateLabel } from "@/utils/discovery.js";
 
 const props = defineProps({
 	groups: { type: Array, required: true },
@@ -43,11 +44,6 @@ async function choose(event) {
 
 function venueLabel(event) {
 	return event.locations?.find((place) => place?.name)?.name || event.location;
-}
-
-function dateLabel(event) {
-	const stub = dateStub(event);
-	return stub ? [stub.label, stub.main, stub.sub].filter(Boolean).join(" ") : event.displayDate || "Dates to confirm";
 }
 </script>
 
@@ -100,7 +96,10 @@ function dateLabel(event) {
 								</span>
 							</span>
 							<span class="caption min-w-0">
-								<span class="date">{{ dateLabel(event) }}</span>
+								<span class="date-row">
+									<span class="date">{{ listingDateLabel(event) }}</span>
+									<EndingSoonBadge :event="event" />
+								</span>
 								<span class="line-clamp-2 font-display text-[17px] font-bold leading-[1.15] tracking-[-0.02em] text-ink wrap-anywhere sm:text-xl">{{ event.title }}</span>
 								<span v-if="event.isSavedCopy && updated" class="mt-1 block text-xs text-ink-2">Not in the current listings</span>
 							</span>
@@ -161,20 +160,24 @@ function dateLabel(event) {
 .listing:nth-child(4n + 2) { --tape: #ffb8cf; }
 .listing:nth-child(4n + 3) { --tape: #a7e2d3; }
 .listing:nth-child(4n) { --tape: #cec2fa; }
+.date-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	margin: 0 0 5px -3px;
+}
 .date {
 	display: block;
 	width: fit-content;
 	max-width: 100%;
 	padding: 1px 8px;
-	margin: 0 0 5px -3px;
 	background: var(--tape);
 	clip-path: polygon(0 5%, 100% 0, 98% 45%, 100% 93%, 1% 100%, 2% 55%);
 	color: oklch(var(--ink));
 	font-size: 12px;
 	font-weight: 700;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 .venue { display: none; }
 @media (min-width: 48rem) {
@@ -208,9 +211,8 @@ function dateLabel(event) {
 	}
 	.photo::before { display: none; }
 	.caption { padding: 0 6px 8px; }
+	.date-row { margin: 12px 0 8px -3px; }
 	.date {
-		position: relative;
-		margin: -12px 0 9px -3px;
 		font-size: 13px;
 		padding: 3px 12px;
 		transform: rotate(-2deg);
@@ -241,9 +243,6 @@ function dateLabel(event) {
 	.listing:is(:hover, :focus-within) .venue { opacity: 1; }
 	.listing:is(:hover, :focus-within) { transform: translateY(-4px) rotate(-0.6deg); }
 }
-@media (min-width: 68rem) {
-	.listings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 .sheet {
 	position: fixed;
 	margin: auto auto 0;
@@ -254,7 +253,7 @@ function dateLabel(event) {
 	background: oklch(var(--surface));
 	color: oklch(var(--ink));
 	padding-bottom: env(safe-area-inset-bottom);
-	overscroll-behavior: contain;
+	overscroll-behavior-y: none;
 }
 @media (width < 48rem) {
 	[data-sheet-header] {

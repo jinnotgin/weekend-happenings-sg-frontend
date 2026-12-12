@@ -22,9 +22,13 @@ export function normalizeMedia(event, base) {
 			cover: asset(image.cover),
 			source: external(image.source),
 		}));
-	const link = external(event.link);
+	const selected = external(event.link);
+	const tickets = external(event.links?.tickets) || (event.links?.kind === "tickets" ? selected : null);
+	const ticketSelected = event.links?.kind === "tickets" || (tickets && tickets === selected);
+	const official = external(event.links?.official);
+	const link = ticketSelected ? (official !== tickets && official !== selected ? official : null) : selected;
 	const socials = (Array.isArray(event.socials) ? event.socials : [])
-		.filter((item) => item?.platform && external(item.url) && external(item.url) !== link)
+		.filter((item) => item?.platform && external(item.url) && external(item.url) !== link && external(item.url) !== tickets)
 		.map((item) => ({ ...item, url: external(item.url) }));
 	return {
 		images,
@@ -32,9 +36,8 @@ export function normalizeMedia(event, base) {
 		socials,
 		thumbnail: asset(event.thumbnail) || images[0]?.cover || images[0]?.large || null,
 		links: {
-			kind: event.links?.kind,
-			tickets: external(event.links?.tickets),
-			venue: external(event.links?.venue),
+			kind: ticketSelected ? (link ? "official" : null) : event.links?.kind,
+			tickets,
 		},
 	};
 }
@@ -42,8 +45,7 @@ export function normalizeMedia(event, base) {
 export function actionLabel(kind) {
 	return (
 		{
-			tickets: "Get tickets",
-			editorial: "Read event coverage",
+			editorial: "Read article",
 			social: "View announcement",
 			details: "View event details",
 			venue: "Visit venue website",

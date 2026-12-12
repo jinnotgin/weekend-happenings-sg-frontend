@@ -60,6 +60,7 @@ async function expand() {
 	>
 		<component
 			v-if="coverAt(index)"
+			data-sheet-photo
 			:is="current ? 'button' : event.link ? 'a' : 'div'"
 			:href="!current ? event.link : undefined"
 			:target="!current && event.link ? '_blank' : undefined"
@@ -85,12 +86,12 @@ async function expand() {
 			<span
 				v-if="multiple"
 				aria-hidden="true"
-				class="pointer-events-none absolute bottom-4 right-4 flex items-center gap-1.5"
+				class="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5"
 			>
 				<span
 					v-for="n in images.length"
 					:key="n"
-					class="rounded-full shadow-[0_0_3px_1px_rgb(0_0_0/0.55)]"
+					class="rounded-full shadow-[0_1px_3px_rgb(0_0_0/0.38)]"
 					:class="n === index + 1 ? 'size-2 bg-white' : 'size-1.5 bg-white/60'"
 				/>
 			</span>
@@ -143,7 +144,7 @@ async function expand() {
 								<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
 							</button>
 						</template>
-						<p class="flex-1" aria-live="polite">{{ index + 1 }} / {{ images.length }} &nbsp; {{ current.alt }}</p>
+						<p class="flex-1" aria-live="polite">{{ index + 1 }} / {{ images.length }}</p>
 					</div>
 					<a
 						v-if="current.source"

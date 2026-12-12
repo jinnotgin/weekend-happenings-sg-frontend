@@ -3,6 +3,8 @@ import test from "node:test";
 import {
 	compareSavedEvents,
 	dateKey,
+	listingDateLabel,
+	endingSoonLabel,
 	eventDateRange,
 	formatEventDate,
 	isSentinelStartDate,
@@ -110,4 +112,23 @@ test("savedGroup and compareSavedEvents group cleanly without floating 1970 ongo
 		ordered.map((item) => item.title),
 		["Weekend Fair", "Until Jan Event", "TBD", "Past"]
 	);
+});
+
+test("listing date and countdown are separate labels", () => {
+	const event = { daterange: ["01 Dec 2026", "13 Dec 2026"] };
+	assert.equal(listingDateLabel(event, "2026-12-09"), "1–13 Dec");
+	assert.equal(listingDateLabel(event, "2026-12-10"), "13 Dec");
+	assert.equal(endingSoonLabel(event, "2026-12-10"), "3 days left");
+	assert.equal(listingDateLabel(event, "2026-12-12"), "13 Dec");
+	assert.equal(endingSoonLabel(event, "2026-12-12"), "Ends tomorrow");
+	assert.equal(listingDateLabel(event, "2026-12-13"), "13 Dec");
+	assert.equal(endingSoonLabel(event, "2026-12-13"), "Ends today");
+});
+
+test("single dates, ranges and end-only listings lead with the calendar date", () => {
+	const label = (...daterange) => listingDateLabel({daterange}, "2026-12-12");
+	assert.equal(label("12 Dec 2026", "12 Dec 2026"), "12 Dec · Sat");
+	assert.equal(label("19 Dec 2026", "20 Dec 2026"), "19–20 Dec");
+	assert.equal(label("01 Jan 1970", "24 Dec 2026"), "24 Dec · End date");
+	assert.match(label("27 Oct 2026", "19 Sep 2027"), /^27 Oct 2026.*2027$/);
 });

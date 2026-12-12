@@ -217,6 +217,19 @@ export function formatRangeLabel([start, end] = []) {
 }
 
 /** Two-line ticket-stub date for a card: { top, bottom } e.g. { top: "6", bottom: "Dec" } or { top: "Until", bottom: "3 Jan" }. */
+export function listingDateLabel(event, today = singaporeDate()) {
+	const range = eventDateRange(event?.daterange);
+	if (!range) return event.displayDate || "Dates to confirm";
+	const [start, end] = range;
+	const endDate = dayMonth.format(utcDate(end));
+	if (endingSoonLabel(event, today)) return endDate;
+	if (isSentinelStartDate(start)) return endDate + " · End date";
+	if (start === end) return endDate + " · " + shortDay.format(utcDate(end)).split(" ")[0];
+	if (start.slice(0, 4) !== end.slice(0, 4)) return formatEventDate({ daterange: range });
+	const first = dayMonth.format(utcDate(start));
+	return start.slice(0, 7) === end.slice(0, 7) ? first.split(" ")[0] + "–" + endDate : first + " – " + endDate;
+}
+
 /**
  * The date tab on an event photo: a small label over the one date worth acting on.
  *   one day            -> { label: "Sat",   main: "12 Dec" }

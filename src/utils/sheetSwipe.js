@@ -13,7 +13,7 @@ export function createSheetSwipe() {
 		if (closing !== null) return;
 		if (event.touches.length !== 1) return cancel();
 		const sheet = event.currentTarget;
-		if (window.matchMedia("(min-width: 48rem)").matches || event.target.closest("button, input, select, textarea")) return;
+		if (window.matchMedia("(min-width: 48rem)").matches || event.target.closest("button:not([data-sheet-photo]), input, select, textarea")) return;
 		if (sheet.scrollTop > 0 && !event.target.closest("[data-sheet-header]")) return;
 		const { clientX: x, clientY: y } = event.touches[0];
 		gesture = { sheet, x, y, height: sheet.offsetHeight, distance: 0, dragging: false, samples: [[event.timeStamp, 0]] };
