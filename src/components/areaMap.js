@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import outline from "@/assets/singapore-outline.json";
 
 const DEFAULT_CENTER = [1.3521, 103.8198];
+const SINGAPORE_BOUNDS = [[1.16, 103.502], [1.56073, 104.11475]];
 
 export function createAreaMap(surface, places, point, onPick, onTileStatus) {
 	let circle, marker;
@@ -12,15 +13,16 @@ export function createAreaMap(surface, places, point, onPick, onTileStatus) {
 		const position = [point.lat, point.lng];
 		if (!circle) {
 			circle = L.circle(position, {
-				color: "#e0553a",
-				weight: 2,
-				fillColor: "#e0553a",
-				fillOpacity: 0.12,
+				color: "#412e65",
+				weight: 2.5,
+				dashArray: "7 5",
+				fillColor: "#ad84ea",
+				fillOpacity: 0.2,
 			}).addTo(map);
 		}
 		if (!marker) {
 			marker = L.circleMarker(position, {
-				radius: 7,
+				radius: 8,
 				color: "#fffaf3",
 				weight: 3,
 				fillColor: "#e0553a",
@@ -43,12 +45,14 @@ export function createAreaMap(surface, places, point, onPick, onTileStatus) {
 	const start = point || { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] };
 	const map = L.map(surface, {
 		minZoom: 10,
-		maxZoom: 17,
+		maxZoom: 18,
+		maxBounds: SINGAPORE_BOUNDS,
+		attributionControl: false,
 		scrollWheelZoom: false,
 		zoomAnimation: false,
 	}).setView([start.lat, start.lng], point ? 13 : 11);
 
-	// Natural Earth coastline keeps map picking usable if optional OSM tiles fail.
+	// Natural Earth coastline keeps map picking usable if OneMap tiles fail.
 	const pane = map.createPane("outline");
 	pane.style.zIndex = "190";
 	L.geoJSON(outline, {
@@ -66,24 +70,28 @@ export function createAreaMap(surface, places, point, onPick, onTileStatus) {
 		L.circleMarker([place.lat, place.lng], {
 			radius: 2.5,
 			stroke: false,
-			fillColor: "#355c58",
-			fillOpacity: 0.55,
+			fillColor: "#342446",
+			fillOpacity: 0.7,
 			interactive: false,
 		}).addTo(map);
 	}
 
-	L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-		attribution:
-			'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-		referrerPolicy: "strict-origin-when-cross-origin",
-	})
-		.on("tileerror", () => {
-			onTileStatus(true);
-		})
-		.on("tileload", () => {
-			onTileStatus(false);
-		})
-		.addTo(map);
+	// OneMap serves native tiles from zoom 11. Scale them down for the 10 km radius.
+	const tiles = L.tileLayer("https://www.onemap.gov.sg/maps/tiles/Grey/{z}/{x}/{y}.png", {
+		minNativeZoom: 11,
+		bounds: SINGAPORE_BOUNDS,
+		noWrap: true,
+	});
+	// Never let a stalled tile request hide the local outline and event markers.
+	const fallback = setTimeout(() => onTileStatus("unavailable"), 5000);
+	let failed = false;
+	tiles.on("loading", () => { failed = false; });
+	tiles.on("tileerror", () => { failed = true; });
+	tiles.on("load", () => {
+		clearTimeout(fallback);
+		onTileStatus(failed ? "unavailable" : "ready");
+	});
+	tiles.addTo(map);
 	map.on("click", ({ latlng }) => onPick(latlng));
 
 	return {
@@ -93,6 +101,9 @@ export function createAreaMap(surface, places, point, onPick, onTileStatus) {
 			map.invalidateSize();
 			fitOrCenterMap(point);
 		},
-		remove: () => map.remove(),
+		remove() {
+			clearTimeout(fallback);
+			map.remove();
+		},
 	};
 }

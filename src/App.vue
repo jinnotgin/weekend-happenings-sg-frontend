@@ -215,7 +215,7 @@ const locationOptions = computed(() => {
 		options[region] = region;
 	}
 
-	options.nearMe = "your area";
+	options.nearMe = "Your Area";
 	return options;
 });
 

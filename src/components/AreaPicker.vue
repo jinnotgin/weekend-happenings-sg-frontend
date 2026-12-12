@@ -30,7 +30,9 @@ const label = ref(props.value?.label || "");
 const radius = ref(props.value?.radius || 3);
 const region = ref(isNamedRegion(props.activeLocation) ? props.activeLocation : "anywhere");
 const mode = ref(props.value?.point || props.activeLocation === "map" ? "map" : "regions");
-const tilesUnavailable = ref(false);
+const mapStatus = ref("idle");
+const tileStatus = ref("loading");
+const mapLoading = computed(() => mapStatus.value !== "error" && tileStatus.value === "loading");
 
 const regionEntries = computed(() =>
 	Object.entries(props.regions).filter(([key]) => key !== "anywhere" && key !== "nearMe")
@@ -44,7 +46,6 @@ const matches = computed(() => {
 });
 
 let map;
-const mapStatus = ref("idle");
 
 function choose(place) {
 	point.value = { lat: place.lat, lng: place.lng };
@@ -63,8 +64,8 @@ async function showMap() {
 				mapStatus.value = "idle";
 				return;
 			}
-			map = createAreaMap(surface.value, props.places, point.value, choose, (failed) => {
-				tilesUnavailable.value = failed;
+			map = createAreaMap(surface.value, props.places, point.value, choose, (status) => {
+				tileStatus.value = status;
 			});
 			mapStatus.value = "ready";
 		} catch {
@@ -229,20 +230,35 @@ function selectRegion(selectedKey) {
 				</p>
 			</form>
 
-			<p v-if="mapStatus === 'loading'" role="status" class="text-sm">Loading map…</p>
-			<div
-				ref="surface"
-				v-show="mapStatus !== 'error'"
-				class="area-map isolate h-[clamp(200px,34dvh,280px)] w-full overflow-hidden rounded-2xl ring-1 ring-line"
-				role="region"
-				aria-label="Interactive map of Singapore"
-			/>
+			<div v-show="mapStatus !== 'error'" class="overflow-hidden rounded-2xl ring-1 ring-line">
+				<div class="relative isolate h-[clamp(200px,34dvh,280px)]" :aria-busy="mapLoading">
+					<div
+						ref="surface"
+						class="area-map isolate h-full w-full"
+						role="region"
+						aria-label="Interactive map of Singapore"
+						:inert="mapLoading || undefined"
+					/>
+					<div v-if="mapLoading" class="map-skeleton absolute inset-0 z-10 grid place-items-center" role="status">
+						<span class="sr-only">Loading map…</span>
+						<span class="grid size-24 place-items-center rounded-full border-2 border-dashed border-night/20 bg-night/5">
+							<VueFeather type="map-pin" class="size-7 text-night/40" aria-hidden="true" />
+						</span>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center justify-center gap-x-1 bg-surface px-1 py-1 text-[10px] text-ink-2">
+					<img v-if="mode === 'map'" src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" width="20" height="20" alt="" />
+					<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener noreferrer" class="underline">OneMap</a>
+					© contributors |
+					<a href="https://www.sla.gov.sg/" target="_blank" rel="noopener noreferrer" class="underline">Singapore Land Authority</a>
+				</div>
+			</div>
 			<p v-if="mapStatus === 'error'" role="alert" class="rounded-xl bg-sunken p-3 text-sm">
 				The map couldn’t load. Search for a venue above, choose a region, or refresh the page to try again.
 			</p>
 
-			<p v-if="mapStatus === 'ready' && tilesUnavailable" class="text-xs text-ink-3" role="status">
-				Street tiles unavailable. Showing the island outline and event locations.
+			<p v-if="mapStatus === 'ready' && tileStatus === 'unavailable'" class="text-xs text-ink-3" role="status">
+				Some streets may be missing. You can still drop a pin or search for a venue.
 			</p>
 
 			<p class="flex items-center gap-1.5 wrap-break-word text-sm font-medium text-ink" aria-live="polite">
@@ -278,6 +294,34 @@ function selectRegion(selectedKey) {
 </template>
 
 <style scoped>
+.map-skeleton {
+	background:
+		linear-gradient(32deg, transparent 51%, #fffaf4 51% 54%, transparent 54%),
+		linear-gradient(115deg, transparent 32%, #fffaf4 32% 35%, transparent 35%),
+		repeating-linear-gradient(25deg, transparent 0 28px, #fff9 28px 31px),
+		repeating-linear-gradient(115deg, transparent 0 45px, #fff9 45px 48px),
+		#e8e5df;
+	overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.map-skeleton::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(105deg, transparent 20%, #fff9, transparent 80%);
+		animation: map-shimmer 1.6s linear infinite;
+	}
+}
+@keyframes map-shimmer {
+	from { transform: translateX(-100%); }
+	to { transform: translateX(100%); }
+}
+.area-map :deep(.leaflet-control-zoom) {
+	border: 1px solid oklch(var(--ink) / 0.18);
+	border-radius: 14px;
+	overflow: hidden;
+	box-shadow: var(--shadow-card);
+}
 .area-map {
 	background: oklch(0.93 0.03 220);
 }
@@ -286,6 +330,7 @@ function selectRegion(selectedKey) {
 	place-items: center;
 	width: 40px;
 	height: 40px;
-	color: oklch(0.22 0.018 40);
+	color: oklch(var(--night));
+	background: oklch(var(--surface));
 }
 </style>
