@@ -401,6 +401,8 @@ test('each listing opens the shared dialog and keeps long details out of the fee
   assert.equal((html.match(/data-event-card/g) || []).length, 2);
   assert.equal((html.match(/aria-haspopup="dialog"/g) || []).length, 2);
   assert.equal((html.match(/<dialog/g) || []).length, 1);
+  assert.match(html, /<h2[^>]*tabindex="-1"[^>]*autofocus[^>]*>Event details<\/h2>/);
+  assert.doesNotMatch(html, /<button[^>]*autofocus/);
   assert.match(html, /First show/);
   assert.match(html, /Second show/);
   assert.doesNotMatch(html, /First description|Second description|10am–6pm/);

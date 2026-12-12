@@ -106,8 +106,8 @@ function dateLabel(event) {
 			@close="selectedKey = null"
 		>
 			<div class="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-1">
-				<span class="font-display font-bold">Event details</span>
-				<button type="button" autofocus aria-label="Close details" class="grid size-11 place-items-center rounded-full hover:bg-sunken" @click="sheet.close()">
+				<h2 tabindex="-1" autofocus class="font-display font-bold outline-none">Event details</h2>
+				<button type="button" aria-label="Close details" class="grid size-11 place-items-center rounded-full hover:bg-sunken" @click="sheet.close()">
 					<VueFeather type="x" class="size-5" aria-hidden="true" />
 				</button>
 			</div>
