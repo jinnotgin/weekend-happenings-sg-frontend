@@ -45,8 +45,12 @@ function move(step) {
 }
 let start;
 let swiped = false;
+function cancelSwipe() {
+	start = null;
+	swiped = false;
+}
 function begin(ev) {
-	start = ev.touches[0];
+	start = ev.touches.length === 1 ? ev.touches[0] : null;
 	swiped = false;
 }
 function end(ev) {
@@ -76,7 +80,7 @@ async function expand(ev) {
 		@keydown.left.prevent="move(-1)"
 		@keydown.right.prevent="move(1)"
 		@touchstart.passive="begin"
-		@touchend.passive="end"
+		@touchend.passive="end" @touchcancel.passive="cancelSwipe"
 	>
 		<component
 			v-if="cover"
@@ -142,7 +146,7 @@ async function expand(ev) {
 						<VueFeather type="x" aria-hidden="true" />
 					</button>
 				</div>
-				<div class="relative min-h-0 flex-1 touch-pan-y" @touchstart.passive="begin" @touchend.passive="end">
+				<div class="relative min-h-0 flex-1 touch-pan-y" @touchstart.passive="begin" @touchend.passive="end" @touchcancel.passive="cancelSwipe">
 					<img
 						:key="current.large"
 						:src="current.large"
