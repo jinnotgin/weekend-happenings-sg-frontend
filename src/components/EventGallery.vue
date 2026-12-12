@@ -106,13 +106,12 @@ async function expand() {
 			@close="open = false"
 			@keydown.left.prevent="move(-1)"
 			@keydown.right.prevent="move(1)"
-			class="m-auto h-dvh max-h-none w-screen max-w-none bg-black/95 text-white backdrop:bg-black"
+			class="m-auto h-dvh max-h-none w-screen max-w-none bg-black/95 text-white outline-none backdrop:bg-black"
 		>
 			<div v-if="open && current" class="flex h-full flex-col gap-3 p-4 sm:p-6">
 				<div class="flex items-center justify-between gap-3">
-					<h2 class="line-clamp-2 font-display text-lg font-bold">{{ event.title }}</h2>
+					<h2 tabindex="-1" autofocus class="line-clamp-2 font-display text-lg font-bold outline-none">{{ event.title }}</h2>
 					<button
-						autofocus
 						aria-label="Close photos"
 						class="grid size-11 shrink-0 place-items-center rounded-full bg-white/15"
 						@click="dialog.close()"

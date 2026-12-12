@@ -33,7 +33,9 @@ watch(selected, (event) => {
 	if (!event) sheet.value?.close();
 });
 
-async function choose(event) {
+async function choose(event, trigger) {
+	// The dialog sits outside the listing and cannot inherit its date tag colour.
+	sheet.value.style.setProperty("--tape", getComputedStyle(trigger).getPropertyValue("--tape"));
 	selectedKey.value = keyOf(event);
 	// Mount the event content before the slide starts so the sheet has its full height.
 	await nextTick();
@@ -68,7 +70,7 @@ function venueLabel(event) {
 							type="button"
 							class="open-event flex min-w-0 flex-1 items-center gap-4 rounded-xl py-3 text-left sm:gap-5"
 							aria-haspopup="dialog"
-							@click="choose(event)"
+							@click="choose(event, $event.currentTarget)"
 						>
 							<span
 								class="photo grid size-16 shrink-0 place-items-center rounded-xl sm:size-20"
@@ -112,7 +114,7 @@ function venueLabel(event) {
 
 		<dialog
 			ref="sheet"
-			class="sheet"
+			class="sheet outline-none"
 			:aria-label="selected?.title || 'Event details'"
 			@click.self="sheet.close()"
 			@touchstart.passive="swipe.start"
@@ -285,7 +287,7 @@ function venueLabel(event) {
 		margin: auto;
 		border: 2px solid oklch(var(--ink));
 		border-radius: 22px;
-		box-shadow: 6px 6px 0 #ffabc6;
+		box-shadow: 6px 6px 0 var(--tape);
 	}
 }
 @keyframes reveal {
