@@ -646,7 +646,7 @@ const currentYear = new Date().getFullYear();
 		</div>
 	</transition>
 
-	<header ref="headerRef" class="app-header sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
+	<header ref="headerRef" class="app-header sticky top-0 z-30 text-cream">
 		<div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
 			<RouterLink to="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Now in Singapore, home" @click="scrollHomeToTop">
 				<!-- Mark: an interchange roundel -->
@@ -1157,19 +1157,13 @@ const currentYear = new Date().getFullYear();
 }
 
 .app-header {
+	/* WebKit can skip sticky headers with backdrop-filter when sampling the status bar. */
+	background-color: var(--app-chrome);
 	padding-top: env(safe-area-inset-top, 0px);
 }
 
 .quick-search-panel {
 	margin-top: env(safe-area-inset-top, 0px);
-}
-
-@media (display-mode: standalone) {
-	/* Match the manifest theme even as content scrolls under the header. */
-	:root,
-	.app-header {
-		background-color: #271f38;
-	}
 }
 
 @media (max-width: 370px) {

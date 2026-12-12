@@ -65,6 +65,8 @@
 @layer base {
 	:root {
 		/* OKLCH channels; wrapped as Tailwind colours in @theme above */
+		/* Match the splash and manifest when iOS samples the page behind the header. */
+		--app-chrome: #271f38;
 		--paper: 0.982 0.017 85;
 		--surface: 0.997 0.003 75;
 		--sunken: 0.955 0.01 70;
@@ -83,7 +85,7 @@
 		font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 		font-feature-settings: "cv11", "ss01";
 		color: oklch(var(--ink));
-		background-color: oklch(var(--paper));
+		background-color: var(--app-chrome);
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
@@ -95,11 +97,12 @@
 	body {
 		min-height: 100vh;
 		margin: 0;
-		background-color: oklch(var(--paper));
+		background-color: var(--app-chrome);
 	}
 
 	/* Keep the footer at the bottom on short pages */
 	#app {
+		background-color: oklch(var(--paper));
 		display: flex;
 		min-height: 100vh;
 		flex-direction: column;
