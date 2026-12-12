@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import VueFeather from "vue-feather";
 import EventCard from "./EventCard.vue";
 import SaveButton from "./SaveButton.vue";
@@ -32,8 +32,11 @@ watch(selected, (event) => {
 	if (!event) sheet.value?.close();
 });
 
-function choose(event) {
+async function choose(event) {
 	selectedKey.value = keyOf(event);
+	// Mount the event content before the slide starts so the sheet has its full height.
+	await nextTick();
+	if (!sheet.value || !selected.value) return;
 	sheet.value.showModal();
 	sheet.value.scrollTop = 0;
 }
@@ -258,7 +261,20 @@ function dateLabel(event) {
 	.sheet::backdrop { transition: background-color 200ms ease-out; }
 	.sheet.dragging, .sheet.dragging::backdrop { transition: none; }
 }
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+	.sheet[open] { animation: slide-up 400ms cubic-bezier(0.22, 0.72, 0.2, 1); }
+	.sheet[open]::backdrop { animation: dim 320ms ease-out; }
+}
+@keyframes slide-up {
+	from { transform: translateY(100%); }
+	to { transform: translateY(0); }
+}
+@keyframes dim {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
 @media (min-width: 48rem) {
+	.sheet[open] { animation: reveal 180ms ease-out; }
 	.sheet {
 		margin: auto;
 		border: 2px solid oklch(var(--ink));
@@ -266,7 +282,6 @@ function dateLabel(event) {
 		box-shadow: 6px 6px 0 #ffabc6;
 	}
 }
-.sheet[open] { animation: reveal 180ms ease-out; }
 @keyframes reveal {
 	from { opacity: 0; transform: translateY(14px); }
 }
