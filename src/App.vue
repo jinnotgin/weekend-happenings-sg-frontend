@@ -657,7 +657,7 @@ const currentYear = new Date().getFullYear();
 				<svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0" aria-hidden="true">
 					<rect x="1" y="1" width="30" height="30" rx="9" fill="oklch(0.64 0.19 33)" />
 					<path d="M7 21 L13 11 L19 21 L25 11" fill="none" stroke="oklch(0.96 0.025 85)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-					<circle cx="13" cy="11" r="2.6" fill="oklch(0.27 0.05 168)" stroke="oklch(0.96 0.025 85)" stroke-width="1.6" />
+					<circle cx="13" cy="11" r="2.6" fill="oklch(var(--night))" stroke="oklch(0.96 0.025 85)" stroke-width="1.6" />
 				</svg>
 				<span class="font-display text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
 					now<span class="text-accent sm:ml-[0.25em]">in</span><span class="hidden sm:ml-[0.25em] sm:inline">singapore</span><span class="sm:hidden">sg</span>

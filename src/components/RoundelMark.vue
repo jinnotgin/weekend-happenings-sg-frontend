@@ -44,7 +44,7 @@ const riding = props.motion === "ride" && !reduceMotion;
 	stroke-linejoin: round;
 }
 .roundel__dot {
-	fill: oklch(0.27 0.05 168);
+	fill: oklch(var(--night));
 	stroke: oklch(0.96 0.025 85);
 	stroke-width: 1.6;
 }

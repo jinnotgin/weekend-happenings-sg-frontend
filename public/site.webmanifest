@@ -6,12 +6,12 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#052e22",
-  "background_color": "#fcf8f3",
+  "theme_color": "#271f38",
+  "background_color": "#271f38",
   "icons": [
-    { "src": "/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/web-app-manifest-maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/web-app-manifest-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/web-app-manifest-192x192.png?v=plum-1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/web-app-manifest-512x512.png?v=plum-1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/web-app-manifest-maskable-192x192.png?v=plum-1", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/web-app-manifest-maskable-512x512.png?v=plum-1", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

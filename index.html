@@ -2,13 +2,15 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="shortcut icon" href="/favicon.ico" />
-		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+		<link rel="icon" type="image/png" href="/favicon-96x96.png?v=plum-1" sizes="96x96" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=plum-1" />
+		<link rel="shortcut icon" href="/favicon.ico?v=plum-1" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=plum-1" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="NowInSG" />
 		<link rel="manifest" href="/site.webmanifest" />
-		<meta name="theme-color" content="#052e22" />
+		<meta name="theme-color" content="#271f38" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Now In Singapore</title>
 		<meta
@@ -64,7 +66,7 @@
 				z-index: 100;
 				display: grid;
 				place-items: center;
-				background: #052e22;
+				background: #271f38;
 				transition: opacity 0.35s ease-out, visibility 0.35s;
 			}
 			.no-splash #splash { display: none; }
@@ -74,7 +76,7 @@
 			#splash svg { width: clamp(80px, 14vw, 112px); height: clamp(80px, 14vw, 112px); overflow: visible; }
 			#splash .tile { fill: #e85336; transform-origin: 16px 16px; animation: splash-stamp 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 			#splash .line { fill: none; stroke: #faf1df; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 35; animation: splash-draw 0.6s 0.4s cubic-bezier(0.65, 0, 0.35, 1) both; }
-			#splash .dot { fill: #052e22; stroke: #faf1df; stroke-width: 1.6; transform-origin: 13px 11px; animation: splash-pop 0.4s 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+			#splash .dot { fill: #271f38; stroke: #faf1df; stroke-width: 1.6; transform-origin: 13px 11px; animation: splash-pop 0.4s 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 			#splash .word {
 				font-family: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
 				font-size: clamp(28px, 8.2vw, 56px);
