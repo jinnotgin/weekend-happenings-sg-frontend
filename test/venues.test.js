@@ -24,6 +24,7 @@ before(async () => {
     resolve: { alias: { '@': new URL('../src', import.meta.url).pathname } },
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'custom',
+    optimizeDeps: { noDiscovery: true },
   });
   ({ useEventsStore } = await server.ssrLoadModule('/src/stores/events.js'));
   ({ useSavedEventsStore } = await server.ssrLoadModule('/src/stores/savedEvents.js'));

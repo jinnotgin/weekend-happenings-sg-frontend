@@ -32,6 +32,7 @@ before(async () => {
 		resolve: { alias: { "@": new URL("../src", import.meta.url).pathname } },
 		server: { middlewareMode: true, hmr: false, ws: false },
 		appType: "custom",
+		optimizeDeps: { noDiscovery: true },
 	});
 	({ default: App } = await server.ssrLoadModule("/src/App.vue"));
 	({ default: DateFilterMenu } = await server.ssrLoadModule("/src/components/DateFilterMenu.vue"));
