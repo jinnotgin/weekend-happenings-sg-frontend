@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, watch } from "vue";
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import VueFeather from "vue-feather";
 import { useEventsStore } from "@/stores/events.js";
@@ -7,6 +7,7 @@ import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { mapPlaces, presetDateRange, formatRangeLabel, matchesDates } from "@/utils/discovery.js";
 import { categoryMeta, categoryIconStyle, headerIllustration, nextHeaderArt } from "@/utils/categories.js";
 import { hideAllPoppers } from "floating-vue";
+import AreaPicker from "@/components/AreaPicker.vue";
 import HeroStack from "@/components/HeroStack.vue";
 import DateFilterMenu from "@/components/DateFilterMenu.vue";
 import CategoryFilterMenu from "@/components/CategoryFilterMenu.vue";
@@ -15,8 +16,6 @@ import {
 	computeQuickFilterScrollTop,
 	shouldAutoCloseQuickSearchOnScroll,
 } from "@/utils/quickSearch.js";
-
-const AreaPicker = defineAsyncComponent(() => import("@/components/AreaPicker.vue"));
 
 const route = useRoute();
 const router = useRouter();
@@ -170,19 +169,16 @@ function toggleCategory(category) {
 }
 
 const showAreaPicker = ref(false);
-const mapButton = ref(null);
-const quickAreaButton = ref(null);
 const areaPickerTrigger = ref(null);
 const areaSelection = ref(null);
 const availablePlaces = computed(() => (showAreaPicker.value ? mapPlaces(events.items) : []));
-function openAreaPicker(triggerEl) {
-	areaPickerTrigger.value = triggerEl || null;
+function openAreaPicker(event) {
+	areaPickerTrigger.value = event.currentTarget;
 	showAreaPicker.value = true;
 }
 function closeAreaPicker() {
 	showAreaPicker.value = false;
-	const target = areaPickerTrigger.value?.value ?? areaPickerTrigger.value;
-	target?.focus?.({ preventScroll: true });
+	areaPickerTrigger.value?.focus({ preventScroll: true });
 	areaPickerTrigger.value = null;
 }
 function applyMapArea(value) {
@@ -830,13 +826,13 @@ const currentYear = new Date().getFullYear();
 				</button>
 				<button
 					v-else
-					ref="quickAreaButton"
 					type="button"
 					class="quick-chip"
 					:class="{ 'is-set': activeLocation !== 'anywhere' }"
 					:tabindex="quickSearchOpen ? 0 : -1"
 					aria-label="Choose area or map radius"
-					@click="openAreaPicker(quickAreaButton)"
+					aria-haspopup="dialog"
+					@click="openAreaPicker"
 				>
 					<VueFeather
 						type="map-pin"
@@ -1020,12 +1016,12 @@ const currentYear = new Date().getFullYear();
 				</button>
 				<button
 					v-else
-					ref="mapButton"
 					type="button"
 					class="filter-seg"
 					:class="{ 'is-set': activeLocation !== 'anywhere' }"
 					aria-label="Choose area or map radius"
-					@click="openAreaPicker(mapButton)"
+					aria-haspopup="dialog"
+					@click="openAreaPicker"
 				>
 					<span class="filter-seg-label"><VueFeather type="map-pin" class="h-3 w-3" aria-hidden="true" />Where</span>
 					<span class="filter-seg-value">{{ areaTriggerLabel }}</span>
