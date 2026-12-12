@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
+import PhotoStrip from "./PhotoStrip.vue";
 import VueFeather from "vue-feather";
 
 const props = defineProps({ event: { type: Object, required: true } });
@@ -10,21 +11,19 @@ const failed = ref(new Set());
 const images = computed(() => (props.event.images || []).filter((pic) => !failed.value.has(pic.large)));
 const current = computed(() => images.value[index.value]);
 const multiple = computed(() => images.value.length > 1);
-const cover = computed(() => {
-	const path =
-		index.value === 0 &&
-		(!current.value || current.value === props.event.images?.[0]) &&
-		!failed.value.has(props.event.thumbnail)
-			? props.event.thumbnail
-			: null;
-	return path || current.value?.large;
-});
-const srcset = computed(() => {
-	const pic = current.value;
-	return pic?.small && pic.cover === cover.value && !failed.value.has(pic.small)
+function coverAt(position) {
+	const pic = images.value[position];
+	if (position === 0 && (!pic || pic === props.event.images?.[0]) && !failed.value.has(props.event.thumbnail)) {
+		return props.event.thumbnail || pic?.large;
+	}
+	return pic?.large;
+}
+function srcsetAt(position) {
+	const pic = images.value[position];
+	return pic?.small && pic.cover === coverAt(position) && !failed.value.has(pic.small)
 		? pic.small + " 480w, " + pic.cover + " 960w"
 		: undefined;
-});
+}
 
 watch(
 	() => [props.event.thumbnail, props.event.images],
@@ -35,39 +34,18 @@ watch(
 	},
 );
 function broken(ev) {
+	const selected = current.value;
 	failed.value.add(ev.target.currentSrc || ev.target.src);
 	if (!images.value.length) dialog.value?.close();
-	if (index.value >= images.value.length) index.value = 0;
+	const remainingIndex = images.value.indexOf(selected);
+	if (remainingIndex >= 0) index.value = remainingIndex;
+	else if (index.value >= images.value.length) index.value = 0;
 }
 function move(step) {
 	const count = images.value.length;
 	if (count) index.value = (index.value + step + count) % count;
 }
-let start;
-let swiped = false;
-function cancelSwipe() {
-	start = null;
-	swiped = false;
-}
-function begin(ev) {
-	start = ev.touches.length === 1 ? ev.touches[0] : null;
-	swiped = false;
-}
-function end(ev) {
-	if (!start || !multiple.value) return;
-	const dx = ev.changedTouches[0].clientX - start.clientX;
-	const dy = ev.changedTouches[0].clientY - start.clientY;
-	if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-		move(dx < 0 ? 1 : -1);
-		swiped = true;
-	}
-	start = null;
-}
-async function expand(ev) {
-	if (swiped && ev.detail) {
-		swiped = false;
-		return;
-	}
+async function expand() {
 	open.value = true;
 	await nextTick();
 	dialog.value?.showModal();
@@ -76,54 +54,49 @@ async function expand(ev) {
 
 <template>
 	<div
-		class="group relative h-full w-full"
+		class="relative h-full w-full"
 		@keydown.left.prevent="move(-1)"
 		@keydown.right.prevent="move(1)"
-		@touchstart.passive="begin"
-		@touchend.passive="end" @touchcancel.passive="cancelSwipe"
 	>
 		<component
-			v-if="cover"
+			v-if="coverAt(index)"
 			:is="current ? 'button' : event.link ? 'a' : 'div'"
 			:href="!current ? event.link : undefined"
 			:target="!current && event.link ? '_blank' : undefined"
 			:aria-label="current ? 'Open photos of ' + event.title : event.title"
 			rel="noopener"
-			class="block h-full w-full touch-pan-y"
+			class="block h-full w-full"
 			:aria-haspopup="current ? 'dialog' : undefined"
-			@click="current && expand($event)"
+			@click="current && expand()"
 		>
-			<img
-				:key="cover"
-				:src="cover"
-				:srcset="srcset"
-				sizes="(max-width: 640px) 100vw, 480px"
-				:alt="current?.alt || ''"
-				loading="lazy"
-				decoding="async"
-				@error="broken"
-				class="h-full w-full object-cover transition-transform duration-700 ease-out-quart hover:scale-[1.04]"
-			/>
+			<PhotoStrip :photos="images" :index="index" @move="move" v-slot="{ position, active }">
+				<img
+					:key="coverAt(position)"
+					:src="coverAt(position)"
+					:srcset="srcsetAt(position)"
+					sizes="(max-width: 640px) 100vw, 480px"
+					:alt="images[position]?.alt || ''"
+					:loading="active ? 'lazy' : 'eager'"
+					decoding="async"
+					@error="broken"
+					class="h-full w-full object-cover motion-safe:transition-transform duration-700 ease-out-quart pointer-fine:hover:scale-[1.04]"
+				/>
+			</PhotoStrip>
 			<span
 				v-if="multiple"
-				class="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white"
+				aria-hidden="true"
+				class="pointer-events-none absolute bottom-4 right-4 flex items-center gap-1.5"
 			>
-				<VueFeather type="image" class="size-3.5" aria-hidden="true" />{{ index + 1 }} / {{ images.length }}
+				<span
+					v-for="n in images.length"
+					:key="n"
+					class="rounded-full shadow-[0_0_3px_1px_rgb(0_0_0/0.55)]"
+					:class="n === index + 1 ? 'size-2 bg-white' : 'size-1.5 bg-white/60'"
+				/>
 			</span>
 		</component>
 		<slot v-else />
-		<template v-if="multiple">
-			<button
-				v-for="step in [-1, 1]"
-				:key="step"
-				:aria-label="step < 0 ? 'Previous photo' : 'Next photo'"
-				class="absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white transition-opacity pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-				:class="step < 0 ? 'left-2' : 'right-2'"
-				@click="move(step)"
-			>
-				<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
-			</button>
-		</template>
+		<span v-if="multiple" class="sr-only" aria-live="polite">Photo {{ index + 1 }} of {{ images.length }}</span>
 	</div>
 	<Teleport to="body">
 		<dialog
@@ -146,29 +119,32 @@ async function expand(ev) {
 						<VueFeather type="x" aria-hidden="true" />
 					</button>
 				</div>
-				<div class="relative min-h-0 flex-1 touch-pan-y" @touchstart.passive="begin" @touchend.passive="end" @touchcancel.passive="cancelSwipe">
-					<img
-						:key="current.large"
-						:src="current.large"
-						:alt="current.alt || event.title"
-						class="h-full w-full object-contain"
-						@error="broken"
-					/>
-					<template v-if="multiple">
-						<button
-							v-for="step in [-1, 1]"
-							:key="step"
-							:aria-label="step < 0 ? 'Previous photo' : 'Next photo'"
-							class="absolute top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-black/65"
-							:class="step < 0 ? 'left-0' : 'right-0'"
-							@click="move(step)"
-						>
-							<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
-						</button>
-					</template>
+				<div class="relative min-h-0 flex-1">
+					<PhotoStrip :photos="images" :index="index" @move="move" v-slot="{ position }">
+						<img
+							:src="images[position].large"
+							:alt="images[position].alt || event.title"
+							class="h-full w-full object-contain"
+							@error="broken"
+						/>
+					</PhotoStrip>
 				</div>
-				<div class="mx-auto max-w-2xl text-center text-sm" aria-live="polite">
-					<p>{{ index + 1 }} / {{ images.length }} &nbsp; {{ current.alt }}</p>
+				<div class="mx-auto w-full max-w-2xl text-center text-sm">
+					<div class="flex items-center justify-center gap-2">
+						<template v-if="multiple">
+							<button
+								v-for="step in [-1, 1]"
+								:key="step"
+								:aria-label="step < 0 ? 'Previous photo' : 'Next photo'"
+								class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15"
+								:class="step < 0 ? 'order-first' : 'order-last'"
+								@click="move(step)"
+							>
+								<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
+							</button>
+						</template>
+						<p class="flex-1" aria-live="polite">{{ index + 1 }} / {{ images.length }} &nbsp; {{ current.alt }}</p>
+					</div>
 					<a
 						v-if="current.source"
 						:href="current.source"

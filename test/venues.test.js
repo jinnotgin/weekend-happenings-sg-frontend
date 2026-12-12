@@ -572,7 +572,8 @@ test('event gallery loads only the responsive cover and distinguishes organiser,
   const html = await renderDetail({...event,...normalizeMedia(event, 'https://data.example/latest')});
   assert.match(html, /small.webp 480w, https:\/\/data.example\/latest\/cover.webp 960w/);
   assert.match(html, /Lanterns by the river/);
-  assert.match(html, /Next photo/);
+  assert.match(html, /Photo 1 of 2/);
+  assert.doesNotMatch(html, /Previous photo|Next photo/);
   assert.doesNotMatch(html, /full.webp|second.webp/);
   assert.match(html, /Organiser’s Instagram/);
   assert.match(html, /Get tickets/);
@@ -593,5 +594,5 @@ test('unsafe links and paths are discarded and legacy thumbnails still work', as
   assert.deepEqual(media.socials, []);
   const html = await renderDetail({...fixture(),...media});
   assert.match(html,/a_B-12.jpg/);
-  assert.doesNotMatch(html,/Next photo/);
+  assert.doesNotMatch(html,/Photo 1 of|Next photo/);
 });
