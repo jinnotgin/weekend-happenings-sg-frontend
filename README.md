@@ -37,7 +37,7 @@ Venue metadata loads in the background with a 15-second timeout covering the res
 
 ## Saved events
 
-Each event card has one star beside its title, replacing the separate external-link arrow. It saves the event's stable `id`, independently of its venues. The control uses “Save” / “Saved”; events without an ID remain browsable with saving disabled. The title and image open the event link.
+Each listing and detail sheet has a star for saving the event. It saves the event's stable `id`, independently of its venues. The control uses “Save” / “Saved”; events without an ID remain browsable with saving disabled. The title and primary action open the chosen destination. On enriched listings, swipe left or right on the photo inside the sheet or use the arrow buttons. Tap the photo for the full gallery with captions and source credits. Legacy listings retain their original image link. Separate ticket, venue and social actions appear when available.
 
 Saved opens `/saved`, a dedicated shortlist of your saved picks independent of Explore filters. Events are grouped into **Upcoming**, **Dates to confirm**, and **Past events**. Existing `?venue=<id>` links still filter by venue on Explore.
 

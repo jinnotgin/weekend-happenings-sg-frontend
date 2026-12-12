@@ -1,5 +1,7 @@
 <script setup>
-import { computed, ref } from "vue";
+import EventGallery from "./EventGallery.vue";
+import { actionLabel } from "@/utils/eventMedia.js";
+import { computed } from "vue";
 import VueFeather from "vue-feather";
 import SaveButton from "@/components/SaveButton.vue";
 import { useEventsStore } from "@/stores/events.js";
@@ -18,10 +20,10 @@ const hourLines = computed(() =>
 		.map((line) => line.trim())
 		.filter(Boolean)
 );
-const thumbnailBroken = ref(false);
+
 
 const primaryCategory = computed(() => props.event.category?.[0] || "");
-const hasPhoto = computed(() => Boolean(props.event.thumbnail) && !thumbnailBroken.value);
+
 const sources = computed(() =>
 	props.event.source?.length ? events.getSourcesData(props.event.source).filter(Boolean) : []
 );
@@ -62,32 +64,16 @@ function shortPlace(name) {
 		class="flex min-w-0 flex-col overflow-hidden bg-surface"
 	>
 		<div class="relative aspect-16/9 overflow-hidden bg-sunken">
-			<component
-				:is="event.link ? 'a' : 'div'"
-				:href="event.link || undefined"
-				:target="event.link ? '_blank' : undefined"
-				:rel="event.link ? 'noopener' : undefined"
-				:tabindex="event.link ? -1 : undefined"
-				:aria-hidden="event.link ? 'true' : undefined"
-				class="block h-full w-full"
-			>
-				<img
-					v-if="hasPhoto"
-					:src="event.thumbnail"
-					alt=""
-					class="h-full w-full object-cover transition-transform duration-700 ease-out-quart hover:scale-[1.04]"
-					loading="lazy"
-					@error="thumbnailBroken = true"
-				/>
-				<div v-else class="flex h-full w-full items-center justify-center" :style="categoryArtStyle(primaryCategory)">
+			<EventGallery :event="event">
+				<div class="flex h-full w-full items-center justify-center" :style="categoryArtStyle(primaryCategory)">
 					<VueFeather :type="categoryMeta(primaryCategory).icon" class="h-14 w-14" stroke-width="1.5" aria-hidden="true" />
 				</div>
-			</component>
+			</EventGallery>
 
 			<!-- Ticket stub: the date at a glance -->
 			<!-- Shadow sits on a wrapper: the stub's perforation mask would clip its own shadow -->
-			<div v-if="showTicket" class="ticket-stub-shadow absolute inset-x-4 bottom-0">
-				<p class="ticket-stub w-fit rounded-t-xl bg-surface px-3 pb-1 pt-3 text-sm font-semibold text-accent-ink">
+			<div v-if="showTicket" class="ticket-stub-shadow pointer-events-none absolute inset-x-4 bottom-0 max-w-[65%]">
+				<p class="ticket-stub max-w-full truncate w-fit rounded-t-xl bg-surface px-3 pb-1 pt-3 text-sm font-semibold text-accent-ink">
 					{{ displayDate }}
 				</p>
 			</div>
@@ -176,6 +162,17 @@ function shortPlace(name) {
 				</div>
 			</div>
 
+			<div v-if="event.socials?.length || event.links?.venue || (event.links?.tickets && event.links.tickets !== event.link)" class="flex flex-wrap gap-2 text-xs font-semibold">
+				<a v-if="event.links?.tickets && event.links.tickets !== event.link" :href="event.links.tickets" target="_blank" rel="noopener"
+					class="rounded-full bg-accent px-3 py-2 text-ink">Get tickets ↗</a>
+				<a v-if="event.links?.venue && event.links.venue !== event.link" :href="event.links.venue" target="_blank" rel="noopener"
+					class="rounded-full bg-sunken px-3 py-2">Venue ↗</a>
+				<a v-for="account in event.socials" :key="account.url" :href="account.url" target="_blank" rel="noopener"
+					class="inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-2 hover:underline">
+					<VueFeather :type="['Instagram','Facebook','YouTube'].includes(account.platform) ? account.platform.toLowerCase() : 'external-link'" class="size-3.5" aria-hidden="true" />
+					{{ account.entity === 'organiser' ? 'Organiser’s ' : account.entity === 'venue' ? 'Venue’s ' : '' }}{{ account.platform }}{{ account.type === 'post' ? ' post' : '' }}
+				</a>
+			</div>
 			<div v-if="event.link || singlePlace?.mapUrl" class="mt-2 flex items-stretch gap-2.5">
 				<a
 					v-if="singlePlace?.mapUrl"
@@ -202,7 +199,7 @@ function shortPlace(name) {
 					rel="noopener"
 					class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-night px-3 py-3 text-center text-sm font-semibold text-cream hover:bg-night-2"
 				>
-					Visit event website <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
+					{{ actionLabel(event.links?.kind) }} <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
 				</a>
 			</div>
 			<div class="relative mt-2 border-t border-line/70 pt-2.5">

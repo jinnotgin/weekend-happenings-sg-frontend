@@ -59,6 +59,8 @@ const stubText = (event) => {
 					<img
 						v-if="!broken[key(event, i)]"
 						:src="event.thumbnail"
+						:srcset="event.images?.[0]?.small ? event.images[0].small + ' 480w, ' + event.thumbnail + ' 960w' : undefined"
+						sizes="160px"
 						alt=""
 						class="h-full w-full object-cover"
 						loading="lazy"

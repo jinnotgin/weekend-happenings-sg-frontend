@@ -1,3 +1,4 @@
+import { normalizeMedia } from "@/utils/eventMedia.js";
 import { DATA_BASE_URL } from "@/constants.js";
 import { defineStore } from "pinia";
 import {
@@ -151,9 +152,7 @@ export const useEventsStore = defineStore("events", {
 							null;
 					}
 
-					item.thumbnail = item.thumbnail
-						? `${DATA_URL}/${item.thumbnail}`
-						: null;
+					Object.assign(item, normalizeMedia(item, DATA_URL));
 					return item;
 				});
 				this.categories = Array.from(allCategories);

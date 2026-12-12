@@ -81,12 +81,19 @@ function dateLabel(event) {
 								<img
 									v-if="event.thumbnail && !broken.has(event.thumbnail)"
 									:src="event.thumbnail"
+									:srcset="event.images?.[0]?.small && !broken.has(event.images[0].small) ? event.images[0].small + ' 480w, ' + event.thumbnail + ' 960w' : undefined"
+									sizes="(max-width: 767px) 80px, (max-width: 1200px) 32vw, 380px"
+									decoding="async"
 									class="size-full min-h-0 min-w-0 rounded-xl object-cover"
 									alt=""
 									loading="lazy"
-									@error="broken.add(event.thumbnail)"
+									@error="broken.add($event.target.currentSrc || event.thumbnail)"
 								/>
 								<VueFeather v-else :type="categoryMeta(event.category?.[0]).icon" aria-hidden="true" />
+								<span v-if="event.images?.length > 1" class="absolute left-2 top-2 hidden items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-xs font-semibold text-white md:flex">
+									<VueFeather type="image" class="size-3.5" aria-hidden="true" />
+									{{ event.images.length }}<span class="sr-only"> photos</span>
+								</span>
 								<span v-if="venueLabel(event)" class="venue" aria-hidden="true">
 									<VueFeather type="map-pin" class="size-3.5 shrink-0" />
 									<span class="truncate">{{ venueLabel(event) }}</span>

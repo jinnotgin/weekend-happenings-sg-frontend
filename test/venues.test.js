@@ -557,3 +557,41 @@ test('event details show every opening time without expanding a control', async 
   assert.match(html, /Mon–Thu 10am–6pm.*Fri–Sat 10am–9pm.*Sun 11am–5pm/s);
   assert.doesNotMatch(html, /more opening times/);
 });
+
+test('event gallery loads only the responsive cover and distinguishes organiser, venue, tickets and coverage', async () => {
+  const { normalizeMedia } = await import('../src/utils/eventMedia.js');
+  const event = {
+    ...fixture(), link: 'https://editor.example/show', thumbnail: 'cover.webp',
+    links: { kind: 'editorial', tickets: 'https://tickets.example/show', venue: 'https://gallery.example/' },
+    socials: [{platform:'Instagram',entity:'organiser',type:'profile',url:'https://instagram.com/gallery/'}],
+    images: [
+      {cover:'cover.webp',small:'small.webp',large:'full.webp',alt:'Lanterns by the river'},
+      {large:'second.webp',alt:'Fireworks'},
+    ],
+  };
+  const html = await renderDetail({...event,...normalizeMedia(event, 'https://data.example/latest')});
+  assert.match(html, /small.webp 480w, https:\/\/data.example\/latest\/cover.webp 960w/);
+  assert.match(html, /Lanterns by the river/);
+  assert.match(html, /Next photo/);
+  assert.doesNotMatch(html, /full.webp|second.webp/);
+  assert.match(html, /Organiser’s Instagram/);
+  assert.match(html, /Get tickets/);
+  assert.match(html, /Venue ↗/);
+  assert.match(html, /Read event coverage/);
+});
+
+test('unsafe links and paths are discarded and legacy thumbnails still work', async () => {
+  const { normalizeMedia } = await import('../src/utils/eventMedia.js');
+  const media = normalizeMedia({
+    link:'javascript:alert(0)', links:{tickets:'data:text/html,x'}, thumbnail:'a_B-12.jpg',
+    images:[null,{large:'../private.jpg'}], socials:[{platform:'X',url:'javascript:void(0)'}],
+  }, 'https://data.example/latest');
+  assert.equal(media.thumbnail, 'https://data.example/latest/a_B-12.jpg');
+  assert.equal(media.link, null);
+  assert.equal(media.links.tickets, null);
+  assert.deepEqual(media.images, []);
+  assert.deepEqual(media.socials, []);
+  const html = await renderDetail({...fixture(),...media});
+  assert.match(html,/a_B-12.jpg/);
+  assert.doesNotMatch(html,/Next photo/);
+});
