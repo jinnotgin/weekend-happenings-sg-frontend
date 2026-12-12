@@ -526,3 +526,34 @@ test('Google Maps precedes the website action when a venue link is available', a
   assert.match(mapsOnly, />Open in Google Maps<\/span>/);
   assert.doesNotMatch(mapsOnly, /Visit event website/);
 });
+
+test('only separate location records get bullets and each retains its address and MRT', async () => {
+  const event = fixture();
+  event.locations = [{ name: 'Gallery 1, Gallery 2, 1 St Andrew’s Road', google_maps_url: 'https://maps.google.com/?q=Gallery' }];
+  const single = await renderDetail(event);
+  assert.match(single, /Gallery 1, Gallery 2, 1 St Andrew’s Road/);
+  assert.doesNotMatch(single, /list-disc/);
+  event.locations.push(null, {
+    name: 'Shaw Centre, Level 2',
+    approximate_nearest_mrt: 'Orchard (NS22)',
+    google_maps_url: 'https://maps.google.com/?q=Shaw',
+  });
+  const html = await renderDetail(event);
+  const list = html.match(/<ul[^>]*aria-label="Event locations".*?<\/ul>/s)[0];
+  assert.match(html, /2 locations/);
+  assert.match(list, /list-disc/);
+  assert.equal((list.match(/<a href=/g) || []).length, 2);
+  assert.doesNotMatch(html, /aria-label="Navigate to Gallery 1 in Google Maps"/);
+  assert.equal((list.match(/<li\b/g) || []).length, 2);
+  assert.match(list, /Gallery 1, Gallery 2, 1 St Andrew’s Road/);
+  assert.match(list, /href="https:\/\/maps.google.com\/\?q=Shaw".*Shaw Centre, Level 2.*NS22.*Orchard/s);
+});
+
+test('event details show every opening time without expanding a control', async () => {
+  const html = await renderDetail({
+    ...fixture(),
+    opening_hours: 'Mon–Thu 10am–6pm\nFri–Sat 10am–9pm\n\nSun 11am–5pm',
+  });
+  assert.match(html, /Mon–Thu 10am–6pm.*Fri–Sat 10am–9pm.*Sun 11am–5pm/s);
+  assert.doesNotMatch(html, /more opening times/);
+});

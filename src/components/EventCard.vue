@@ -12,9 +12,6 @@ const props = defineProps({
 });
 
 const events = useEventsStore();
-const showMoreLocations = ref(false);
-const showAllHours = ref(false);
-// Opening hours can run to several lines ("Sun–Thu…", "Fri–Sat…", "Christmas Eve…"); show the first, fold the rest.
 const hourLines = computed(() =>
 	String(props.event.opening_hours || "")
 		.split("\n")
@@ -28,71 +25,19 @@ const hasPhoto = computed(() => Boolean(props.event.thumbnail) && !thumbnailBrok
 const sources = computed(() =>
 	props.event.source?.length ? events.getSourcesData(props.event.source).filter(Boolean) : []
 );
-const createLocationSummary = (event) => {
-	const locationsArray = Array.isArray(event.locations)
-		? event.locations.filter(Boolean)
-		: [];
-	const fallbackName =
-		event.location ||
-		locationsArray[0]?.name ||
-		locationsArray[0]?.approximate_region ||
-		"Details coming soon";
-
-	const summarizeLocation = (location, fallback) => {
-		if (!location) {
-			return null;
-		}
-		const detailSegments = [];
-		if (location.approximate_region) {
-			detailSegments.push(location.approximate_region);
-		}
-		if (location.approximate_nearest_mrt) {
-			detailSegments.push(`Near ${location.approximate_nearest_mrt}`);
-		}
-		return {
-			name: location.name || location.approximate_region || fallback,
-			details: detailSegments.join(" • ") || null,
-			mapUrl: location.google_maps_url || null,
-			venueId: location.venue_id || null,
-			venueName: location.venue_name || location.name || null,
-		};
-	};
-
-	if (!locationsArray.length) {
-		return {
-			name: fallbackName,
-			details: null,
-			mapUrl: null,
-			venueId: null,
-			venueName: null,
-			additionalLocations: 0,
-			otherLocations: [],
-		};
-	}
-
-	const [primaryLocation, ...otherLocationsRaw] = locationsArray;
-	const primarySummary = summarizeLocation(primaryLocation, fallbackName);
-	const otherLocations = otherLocationsRaw
-		.map((location) => summarizeLocation(location, fallbackName))
-		.filter(Boolean);
-
-	return {
-		name: primarySummary?.name || fallbackName,
-		details: primarySummary?.details || null,
-		mapUrl: primarySummary?.mapUrl || null,
-		venueId: primarySummary?.venueId || null,
-		venueName: primarySummary?.venueName || null,
-		additionalLocations: otherLocations.length,
-		otherLocations,
-	};
-};
-
-const location = computed(() => createLocationSummary(props.event));
+// Each record is one place. Commas can separate rooms or parts of a single address.
+const places = computed(() => {
+	const records = Array.isArray(props.event.locations) ? props.event.locations.filter(Boolean) : [];
+	return (records.length ? records : [{}]).map((place) => ({
+		name: place.name || place.approximate_region || props.event.location || "Details coming soon",
+		mapUrl: place.google_maps_url,
+		mrt: parseMrt(place.approximate_nearest_mrt),
+	}));
+});
+const singlePlace = computed(() => places.value.length === 1 ? places.value[0] : null);
 const displayDate = computed(() => formatEventDate(props.event));
 const showTicket = computed(() => displayDate.value && displayDate.value.length <= 32);
 const endingSoon = computed(() => endingSoonLabel(props.event));
-const places = computed(() => (Array.isArray(props.event.locations) ? props.event.locations.filter(Boolean) : []));
-const mrt = computed(() => parseMrt(places.value[0]?.approximate_nearest_mrt));
 
 // "https://www.honeykidsasia.com/..." -> "honeykidsasia.com"
 function domainOf(url) {
@@ -184,7 +129,6 @@ function shortPlace(name) {
 				{{ event.description }}
 			</p>
 
-
 			<div class="mt-auto min-w-0 space-y-2.5 pt-2 text-[13px] leading-5 text-ink-2">
 				<p v-if="!showTicket" class="flex items-center gap-2 font-medium">
 					<vue-feather type="calendar" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
@@ -192,95 +136,63 @@ function shortPlace(name) {
 				</p>
 				<div v-if="hourLines.length" class="flex items-start gap-2">
 					<vue-feather type="clock" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-					<div class="min-w-0">
-						<p v-for="(line, i) in showAllHours ? hourLines : hourLines.slice(0, 1)" :key="i">
-							{{ line }}
-							<button
-								v-if="i === 0 && hourLines.length > 1 && !showAllHours"
-								type="button"
-								class="relative ml-1 text-xs font-medium text-ink-3 underline decoration-line underline-offset-2 after:absolute after:-inset-2 after:content-[''] hover:text-ink"
-								:aria-label="`Show ${hourLines.length - 1} more opening times`"
-								@click="showAllHours = true"
-							>+{{ hourLines.length - 1 }} more</button>
-						</p>
+					<div class="min-w-0 space-y-1 wrap-anywhere">
+						<p v-for="(line, i) in hourLines" :key="i">{{ line }}</p>
 					</div>
 				</div>
 				<div class="flex items-start gap-2">
 					<vue-feather type="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
 					<div class="min-w-0 flex-1">
-						<p class="font-medium text-ink wrap-anywhere" :title="location.name">
-							<a
-								v-if="location.mapUrl"
-								:href="location.mapUrl"
-								target="_blank"
-								rel="noopener"
-								class="hover:text-accent-ink hover:underline"
-								:aria-label="`${shortPlace(location.name)} (open in maps)`"
-							>{{ location.name }}</a>
-							<span v-else>{{ location.name }}</span>
-						</p>
-						<!-- MRT and the extra-locations toggle share one line -->
-						<p v-if="mrt || location.additionalLocations" class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-							<span v-if="mrt" class="flex min-w-0 items-center gap-1.5">
-								<span class="flex shrink-0 gap-0.5">
-									<span
-										v-for="line in mrt.codes"
-										:key="line.code"
-										class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
-										:style="{ backgroundColor: line.colour }"
-									>{{ line.code }}</span>
-								</span>
-								<span class="truncate">{{ mrt.name }}</span>
-							</span>
-							<button
-								v-if="location.additionalLocations"
-								type="button"
-								class="relative inline-flex items-center gap-0.5 font-medium text-ink-3 after:absolute after:-inset-2 after:content-[''] hover:text-ink"
-								:aria-expanded="showMoreLocations"
-								@click="showMoreLocations = !showMoreLocations"
-							>
-								<span v-if="mrt" class="mr-1 text-line" aria-hidden="true">·</span>
-								{{
-									showMoreLocations
-										? "Hide extra locations"
-										: `+${location.additionalLocations} more ${location.additionalLocations === 1 ? "location" : "locations"}`
-								}}
-								<vue-feather
-									type="chevron-down"
-									class="h-3 w-3 transition-transform duration-200"
-									:class="{ 'rotate-180': showMoreLocations }"
-									aria-hidden="true"
-								/>
-							</button>
-						</p>
-						<ul v-if="showMoreLocations" class="mt-1.5 space-y-1 border-l border-line pl-2.5 text-xs">
-							<li v-for="(other, i) in location.otherLocations" :key="i">
-								<a
-									v-if="other.mapUrl"
-									:href="other.mapUrl"
-									target="_blank"
-									rel="noopener"
-									class="font-medium text-ink hover:text-accent-ink hover:underline"
-								>{{ shortPlace(other.name) }}</a>
-								<span v-else class="font-medium text-ink">{{ shortPlace(other.name) }}</span>
+						<p v-if="!singlePlace" class="mb-1 font-semibold text-ink">{{ places.length }} locations</p>
+						<ul :class="{ 'list-disc pl-4 marker:text-accent-ink': !singlePlace }" aria-label="Event locations">
+							<li v-for="(place, index) in places" :key="index" :class="{ 'border-b border-line py-2 last:border-0': !singlePlace }">
+								<component
+									:is="place.mapUrl ? 'a' : 'div'"
+									:href="place.mapUrl || undefined"
+									:target="place.mapUrl ? '_blank' : undefined"
+									:rel="place.mapUrl ? 'noopener' : undefined"
+									class="flex items-center gap-2"
+									:class="{ 'min-h-11': !singlePlace && place.mapUrl }"
+								>
+									<span class="min-w-0 flex-1">
+										<span class="block font-medium text-ink wrap-anywhere" :class="{ 'hover:text-accent-ink hover:underline': place.mapUrl }">
+											{{ place.name }}<span v-if="place.mapUrl" class="sr-only"> (open in maps)</span>
+										</span>
+										<span v-if="place.mrt" class="mt-1 flex flex-wrap items-center gap-1 text-xs">
+											<span
+												v-for="line in place.mrt.codes"
+												:key="line.code"
+												class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
+												:style="{ backgroundColor: line.colour }"
+											>{{ line.code }}</span>
+											<span class="wrap-anywhere">{{ place.mrt.name }}</span>
+										</span>
+									</span>
+									<VueFeather v-if="!singlePlace && place.mapUrl" type="navigation" class="size-4 shrink-0 text-night" aria-hidden="true" />
+								</component>
 							</li>
 						</ul>
 					</div>
 				</div>
 			</div>
 
-			<div v-if="event.link || location.mapUrl" class="mt-2 flex items-stretch gap-2.5">
+			<div v-if="event.link || singlePlace?.mapUrl" class="mt-2 flex items-stretch gap-2.5">
 				<a
-					v-if="location.mapUrl"
-					:href="location.mapUrl"
+					v-if="singlePlace?.mapUrl"
+					:href="singlePlace?.mapUrl"
 					target="_blank"
 					rel="noopener"
-					:aria-label="`Navigate to ${shortPlace(location.name)} in Google Maps`"
+					:aria-label="`Navigate to ${shortPlace(singlePlace.name)} in Google Maps`"
 					title="Open in Google Maps"
 					class="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-night text-sm font-semibold text-night hover:bg-sunken"
 					:class="{ 'flex-1': !event.link }"
 				>
-					<VueFeather type="navigation" class="size-5" aria-hidden="true" />
+					<VueFeather
+						type="navigation"
+						class="size-5"
+						:class="{ '-translate-x-px translate-y-px': event.link }"
+						aria-hidden="true"
+					/>
 					<span v-if="!event.link">Open in Google Maps</span>
 				</a>
 				<a

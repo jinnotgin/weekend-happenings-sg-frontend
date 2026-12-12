@@ -24,6 +24,11 @@ const isNamedRegion = (location) =>
 
 const dialog = ref(null);
 const surface = ref(null);
+const search = ref(null);
+const tabs = [
+	{ id: "regions", label: "Regions", icon: "grid" },
+	{ id: "map", label: "Map", icon: "map-pin" },
+];
 const query = ref("");
 const point = ref(props.value?.point || null);
 const label = ref(props.value?.label || "");
@@ -47,7 +52,13 @@ const matches = computed(() => {
 
 let map;
 
+function switchTab() {
+	mode.value = mode.value === "map" ? "regions" : "map";
+	dialog.value.querySelector(`#area-tab-${mode.value}`).focus();
+}
+
 function choose(place) {
+	search.value?.blur();
 	point.value = { lat: place.lat, lng: place.lng };
 	label.value = place.label || "Dropped pin";
 	query.value = "";
@@ -82,6 +93,7 @@ onMounted(() => {
 });
 
 watch(mode, (value) => {
+	query.value = "";
 	if (value === "map") showMap();
 }, { flush: "post" });
 
@@ -116,85 +128,90 @@ function selectRegion(selectedKey) {
 	<dialog
 		ref="dialog"
 		aria-labelledby="map-picker-title"
-		class="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-auto rounded-3xl bg-surface p-5 text-ink shadow-pop backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] sm:p-6"
+		class="area-picker m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col overflow-hidden rounded-3xl bg-surface text-ink shadow-pop backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]"
 		@click="handleBackdropClick"
 		@close="emit('close')"
 	>
-		<div class="flex items-start justify-between gap-3">
-			<div>
-				<h2 id="map-picker-title" tabindex="-1" autofocus class="outline-none text-2xl font-bold text-ink">Where?</h2>
-				<p class="mt-0.5 text-sm text-ink-2">Pick a region, or drop a pin and choose a radius.</p>
-			</div>
+		<div class="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2 sm:px-6">
+			<h2 id="map-picker-title" tabindex="-1" autofocus class="flex-1 text-xl font-bold text-ink outline-none">
+				Where?
+			</h2>
 			<button
 				type="button"
 				aria-label="Close area picker"
-				class="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
+				class="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
 				@click="close"
 			>
 				<vue-feather type="x" class="h-5 w-5" aria-hidden="true" />
 			</button>
 		</div>
 
-		<div class="mt-5 grid grid-cols-2 gap-2">
+		<div
+			role="tablist"
+			aria-label="Choose an area"
+			class="mx-4 mb-3 grid shrink-0 grid-cols-2 rounded-full bg-sunken p-1 sm:mx-6"
+			@keydown.left.prevent="switchTab"
+			@keydown.right.prevent="switchTab"
+		>
 			<button
+				v-for="tab in tabs"
+				:id="`area-tab-${tab.id}`"
+				:key="tab.id"
 				type="button"
-				class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
-				:class="activeLocation === 'anywhere' && !value?.point ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
-				:aria-pressed="activeLocation === 'anywhere' && !value?.point"
-				@click="selectRegion('anywhere')"
+				role="tab"
+				:aria-selected="mode === tab.id"
+				:aria-controls="`area-panel-${tab.id}`"
+				:tabindex="mode === tab.id ? 0 : -1"
+				class="flex h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold"
+				:class="mode === tab.id ? 'bg-night text-cream' : 'text-ink-2 hover:text-ink'"
+				@click="mode = tab.id"
 			>
-				<vue-feather type="globe" class="h-4 w-4 shrink-0" aria-hidden="true" />
-				All Singapore
-			</button>
-			<button
-				type="button"
-				class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
-				:class="activeLocation === 'nearMe' ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
-				:aria-pressed="activeLocation === 'nearMe'"
-				@click="selectRegion('nearMe')"
-			>
-				<vue-feather type="navigation" class="h-4 w-4 shrink-0" aria-hidden="true" />
-				<span>Near me <span class="font-normal opacity-70">10 km</span></span>
-			</button>
-		</div>
-
-		<div class="mt-5 grid grid-cols-2 rounded-full bg-sunken p-1" role="group" aria-label="Area selection method">
-			<button
-				type="button"
-				class="h-9 rounded-full text-sm font-medium transition-colors"
-				:class="mode === 'regions' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
-				:aria-pressed="mode === 'regions'"
-				@click="mode = 'regions'"
-			>
-				Regions
-			</button>
-			<button
-				type="button"
-				class="h-9 rounded-full text-sm font-medium transition-colors"
-				:class="mode === 'map' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
-				:aria-pressed="mode === 'map'"
-				@click="mode = 'map'"
-			>
-				Map radius
+				<vue-feather :type="tab.icon" class="size-4" aria-hidden="true" />
+				{{ tab.label }}
 			</button>
 		</div>
 
-		<div v-show="mode === 'regions'" class="mt-4 grid grid-cols-2 gap-2">
-			<button
-				v-for="[key, name] in regionEntries"
-				:key="key"
-				type="button"
-				class="flex min-h-[48px] items-center justify-between gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
-				:class="activeLocation === key ? 'bg-accent-soft text-accent-ink ring-accent/50' : 'bg-surface ring-line hover:ring-ink/30'"
-				:aria-pressed="activeLocation === key"
-				@click="selectRegion(key)"
-			>
-				<span>{{ name }}</span>
-				<vue-feather v-if="activeLocation === key" type="check" class="h-4 w-4 shrink-0" aria-hidden="true" />
-			</button>
+		<div id="area-panel-regions" v-show="mode === 'regions'" role="tabpanel" aria-labelledby="area-tab-regions" class="overflow-y-auto overscroll-contain px-4 pt-1 pb-5 sm:px-6">
+			<div class="grid grid-cols-2 gap-2">
+				<button
+					type="button"
+					class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+					:class="activeLocation === 'anywhere' && !value?.point ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
+					:aria-pressed="activeLocation === 'anywhere' && !value?.point"
+					@click="selectRegion('anywhere')"
+				>
+					<vue-feather type="globe" class="h-4 w-4 shrink-0" aria-hidden="true" />
+					All Singapore
+				</button>
+				<button
+					type="button"
+					class="flex min-h-[48px] items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+					:class="activeLocation === 'nearMe' ? 'bg-ink text-surface ring-ink' : 'bg-surface ring-line hover:ring-ink/30'"
+					:aria-pressed="activeLocation === 'nearMe'"
+					@click="selectRegion('nearMe')"
+				>
+					<vue-feather type="navigation" class="h-4 w-4 shrink-0" aria-hidden="true" />
+					<span>Near me <span class="font-normal opacity-70">10 km</span></span>
+				</button>
+			</div>
+
+			<div class="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
+				<button
+					v-for="[key, name] in regionEntries"
+					:key="key"
+					type="button"
+					class="flex min-h-[48px] items-center justify-between gap-2 rounded-xl px-3.5 text-left text-sm font-medium ring-1 transition-colors"
+					:class="activeLocation === key ? 'bg-accent-soft text-accent-ink ring-accent/50' : 'bg-surface ring-line hover:ring-ink/30'"
+					:aria-pressed="activeLocation === key"
+					@click="selectRegion(key)"
+				>
+					<span>{{ name }}</span>
+					<vue-feather v-if="activeLocation === key" type="check" class="h-4 w-4 shrink-0" aria-hidden="true" />
+				</button>
+			</div>
 		</div>
 
-		<div v-show="mode === 'map'" class="mt-4 space-y-3">
+		<div id="area-panel-map" v-show="mode === 'map'" role="tabpanel" aria-labelledby="area-tab-map" class="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pt-1 pb-3 sm:px-6">
 			<form class="relative" @submit.prevent="matches.length && choose(matches[0])">
 				<label class="sr-only" for="map-place-search">Find a venue or MRT</label>
 				<vue-feather
@@ -204,6 +221,7 @@ function selectRegion(selectedKey) {
 				/>
 				<input
 					id="map-place-search"
+					ref="search"
 					v-model="query"
 					type="search"
 					enterkeyhint="search"
@@ -231,7 +249,7 @@ function selectRegion(selectedKey) {
 			</form>
 
 			<div v-show="mapStatus !== 'error'" class="overflow-hidden rounded-2xl ring-1 ring-line">
-				<div class="relative isolate h-[clamp(200px,34dvh,280px)]" :aria-busy="mapLoading">
+				<div class="relative isolate h-[clamp(160px,calc(92dvh-25rem),320px)]" :aria-busy="mapLoading">
 					<div
 						ref="surface"
 						class="area-map isolate h-full w-full"
@@ -260,10 +278,12 @@ function selectRegion(selectedKey) {
 			<p v-if="mapStatus === 'ready' && tileStatus === 'unavailable'" class="text-xs text-ink-3" role="status">
 				Some streets may be missing. You can still drop a pin or search for a venue.
 			</p>
+		</div>
 
-			<p class="flex items-center gap-1.5 wrap-break-word text-sm font-medium text-ink" aria-live="polite">
+		<div v-if="mode === 'map'" class="shrink-0 space-y-2.5 border-t border-line bg-surface px-4 pt-3 pb-4 sm:px-6">
+			<p class="flex items-center gap-1.5 text-sm font-medium text-ink" aria-live="polite">
 				<vue-feather type="crosshair" class="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-				{{ label || (mapStatus === "error" ? "Choose a venue above." : "Tap the map to drop a pin.") }}
+				<span class="line-clamp-2 wrap-anywhere" :title="label">{{ label || (mapStatus === "error" ? "Choose a venue above." : "Tap the map to drop a pin.") }}</span>
 			</p>
 
 			<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -272,8 +292,8 @@ function selectRegion(selectedKey) {
 						v-for="km in RADIUS_OPTIONS"
 						:key="km"
 						type="button"
-						class="h-8 flex-1 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors"
-						:class="radius === km ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'"
+						class="h-9 flex-1 whitespace-nowrap rounded-full px-1 text-sm font-medium transition-colors sm:px-3"
+						:class="radius === km ? 'bg-night text-cream shadow-card' : 'text-ink-2 hover:text-ink'"
 						:aria-pressed="radius === km"
 						@click="radius = km"
 					>
@@ -283,7 +303,7 @@ function selectRegion(selectedKey) {
 				<button
 					type="button"
 					:disabled="!point"
-					class="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-surface transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
+					class="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-surface transition-colors hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-accent"
 					@click="apply"
 				>
 					Show events
@@ -294,6 +314,10 @@ function selectRegion(selectedKey) {
 </template>
 
 <style scoped>
+.area-picker[open] {
+	display: flex;
+}
+
 .map-skeleton {
 	background:
 		linear-gradient(32deg, transparent 51%, #fffaf4 51% 54%, transparent 54%),
