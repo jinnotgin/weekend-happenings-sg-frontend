@@ -1144,7 +1144,7 @@ const currentYear = new Date().getFullYear();
 			</p>
 			<p>
 				Know an event we missed? Email
-				<a href="mailto:nowinsg@jinn.me" class="font-medium text-cream underline decoration-accent underline-offset-4">nowinsg@jinn.me</a>
+				<a href="mailto:nowinsg@itsjin.com" class="font-medium text-cream underline decoration-accent underline-offset-4">nowinsg@itsjin.com</a>
 			</p>
 		</div>
 	</footer>
