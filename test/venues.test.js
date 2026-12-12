@@ -527,7 +527,7 @@ test('Google Maps precedes the website action when a venue link is available', a
   assert.doesNotMatch(mapsOnly, /Visit event website/);
 });
 
-test('only separate location records get bullets and each retains its address and MRT', async () => {
+test('separate location rows retain their addresses and MRT without bullet indentation', async () => {
   const event = fixture();
   event.locations = [{ name: 'Gallery 1, Gallery 2, 1 St Andrew’s Road', google_maps_url: 'https://maps.google.com/?q=Gallery' }];
   const single = await renderDetail(event);
@@ -541,7 +541,7 @@ test('only separate location records get bullets and each retains its address an
   const html = await renderDetail(event);
   const list = html.match(/<ul[^>]*aria-label="Event locations".*?<\/ul>/s)[0];
   assert.match(html, /2 locations/);
-  assert.match(list, /list-disc/);
+  assert.doesNotMatch(list, /list-disc|pl-4/);
   assert.equal((list.match(/<a href=/g) || []).length, 2);
   assert.doesNotMatch(html, /aria-label="Navigate to Gallery 1 in Google Maps"/);
   assert.equal((list.match(/<li\b/g) || []).length, 2);

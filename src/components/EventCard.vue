@@ -144,8 +144,8 @@ function shortPlace(name) {
 					<vue-feather type="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
 					<div class="min-w-0 flex-1">
 						<p v-if="!singlePlace" class="mb-1 font-semibold text-ink">{{ places.length }} locations</p>
-						<ul :class="{ 'list-disc pl-4 marker:text-accent-ink': !singlePlace }" aria-label="Event locations">
-							<li v-for="(place, index) in places" :key="index" :class="{ 'border-b border-line py-2 last:border-0': !singlePlace }">
+						<ul role="list" aria-label="Event locations">
+							<li v-for="(place, index) in places" :key="index" :class="{ 'border-b border-line py-3 last:border-0': !singlePlace }">
 								<component
 									:is="place.mapUrl ? 'a' : 'div'"
 									:href="place.mapUrl || undefined"
