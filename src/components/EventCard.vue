@@ -4,7 +4,7 @@ import VueFeather from "vue-feather";
 import SaveButton from "@/components/SaveButton.vue";
 import { useEventsStore } from "@/stores/events.js";
 import { categoryArtStyle, categoryIconStyle, categoryMeta } from "@/utils/categories.js";
-import { dateStub, endingSoonLabel, parseMrt } from "@/utils/discovery.js";
+import { endingSoonLabel, formatEventDate, parseMrt } from "@/utils/discovery.js";
 
 const props = defineProps({
 	event: { type: Object, required: true },
@@ -28,8 +28,68 @@ const hasPhoto = computed(() => Boolean(props.event.thumbnail) && !thumbnailBrok
 const sources = computed(() =>
 	props.event.source?.length ? events.getSourcesData(props.event.source).filter(Boolean) : []
 );
-const location = computed(() => props.event.locationSummary || {});
-const stub = computed(() => dateStub(props.event));
+const createLocationSummary = (event) => {
+	const locationsArray = Array.isArray(event.locations)
+		? event.locations.filter(Boolean)
+		: [];
+	const fallbackName =
+		event.location ||
+		locationsArray[0]?.name ||
+		locationsArray[0]?.approximate_region ||
+		"Details coming soon";
+
+	const summarizeLocation = (location, fallback) => {
+		if (!location) {
+			return null;
+		}
+		const detailSegments = [];
+		if (location.approximate_region) {
+			detailSegments.push(location.approximate_region);
+		}
+		if (location.approximate_nearest_mrt) {
+			detailSegments.push(`Near ${location.approximate_nearest_mrt}`);
+		}
+		return {
+			name: location.name || location.approximate_region || fallback,
+			details: detailSegments.join(" • ") || null,
+			mapUrl: location.google_maps_url || null,
+			venueId: location.venue_id || null,
+			venueName: location.venue_name || location.name || null,
+		};
+	};
+
+	if (!locationsArray.length) {
+		return {
+			name: fallbackName,
+			details: null,
+			mapUrl: null,
+			venueId: null,
+			venueName: null,
+			additionalLocations: 0,
+			otherLocations: [],
+		};
+	}
+
+	const [primaryLocation, ...otherLocationsRaw] = locationsArray;
+	const primarySummary = summarizeLocation(primaryLocation, fallbackName);
+	const otherLocations = otherLocationsRaw
+		.map((location) => summarizeLocation(location, fallbackName))
+		.filter(Boolean);
+
+	return {
+		name: primarySummary?.name || fallbackName,
+		details: primarySummary?.details || null,
+		mapUrl: primarySummary?.mapUrl || null,
+		venueId: primarySummary?.venueId || null,
+		venueName: primarySummary?.venueName || null,
+		additionalLocations: otherLocations.length,
+		otherLocations,
+	};
+};
+
+const location = computed(() => createLocationSummary(props.event));
+const displayDate = computed(() => formatEventDate(props.event));
+const showTicket = computed(() => displayDate.value && displayDate.value.length <= 32);
 const endingSoon = computed(() => endingSoonLabel(props.event));
 const places = computed(() => (Array.isArray(props.event.locations) ? props.event.locations.filter(Boolean) : []));
 const mrt = computed(() => parseMrt(places.value[0]?.approximate_nearest_mrt));
@@ -54,9 +114,9 @@ function shortPlace(name) {
 
 <template>
 	<article
-		class="group relative flex h-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line transition-[box-shadow,translate] duration-300 ease-out-quart hover:-translate-y-0.5 hover:shadow-lift"
+		class="flex min-w-0 flex-col overflow-hidden bg-surface"
 	>
-		<div class="relative aspect-16/10 overflow-hidden bg-sunken">
+		<div class="relative aspect-16/9 overflow-hidden bg-sunken">
 			<component
 				:is="event.link ? 'a' : 'div'"
 				:href="event.link || undefined"
@@ -70,7 +130,7 @@ function shortPlace(name) {
 					v-if="hasPhoto"
 					:src="event.thumbnail"
 					alt=""
-					class="h-full w-full object-cover transition-transform duration-700 ease-out-quart group-hover:scale-[1.04]"
+					class="h-full w-full object-cover transition-transform duration-700 ease-out-quart hover:scale-[1.04]"
 					loading="lazy"
 					@error="thumbnailBroken = true"
 				/>
@@ -81,14 +141,10 @@ function shortPlace(name) {
 
 			<!-- Ticket stub: the date at a glance -->
 			<!-- Shadow sits on a wrapper: the stub's perforation mask would clip its own shadow -->
-			<div v-if="stub" class="ticket-stub-shadow absolute bottom-0 left-4" aria-hidden="true">
-				<div
-					class="ticket-stub flex min-w-15 flex-col items-center rounded-t-xl bg-surface px-3 pb-2 pt-2.5 text-center leading-none"
-				>
-					<span class="text-[11px] font-semibold text-accent-ink">{{ stub.label }}</span>
-					<span class="mt-1 whitespace-nowrap font-display text-[1.2rem] font-extrabold tracking-tight text-ink">{{ stub.main }}</span>
-					<span v-if="stub.sub" class="mt-1 text-[11px] font-medium text-ink-3">{{ stub.sub }}</span>
-				</div>
+			<div v-if="showTicket" class="ticket-stub-shadow absolute inset-x-4 bottom-0">
+				<p class="ticket-stub w-fit rounded-t-xl bg-surface px-3 pb-1 pt-3 text-sm font-semibold text-accent-ink">
+					{{ displayDate }}
+				</p>
 			</div>
 
 			<div class="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -113,7 +169,6 @@ function shortPlace(name) {
 				Not in the current listings. Showing your saved copy.
 			</p>
 
-			<p v-if="stub" class="sr-only">{{ event.displayDate }}</p>
 			<h3 class="font-display text-[1.15rem] font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[1.25rem]">
 				<a
 					v-if="event.link"
@@ -125,16 +180,15 @@ function shortPlace(name) {
 				<span v-else>{{ event.title }}</span>
 			</h3>
 
-			<p v-if="event.description" class="line-clamp-6 text-sm leading-relaxed text-ink-2">
+			<p v-if="event.description" class="text-sm leading-relaxed text-ink-2">
 				{{ event.description }}
 			</p>
 
-			<!-- When + where: pinned to the bottom so they line up across a row of cards.
-			     Every row shares one icon column (14px + 8px gap) so text and MRT pills align. -->
+
 			<div class="mt-auto min-w-0 space-y-2.5 pt-2 text-[13px] leading-5 text-ink-2">
-				<p v-if="!stub" class="flex items-center gap-2 font-medium">
+				<p v-if="!showTicket" class="flex items-center gap-2 font-medium">
 					<vue-feather type="calendar" class="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-					{{ event.displayDate || "Details coming soon" }}
+					{{ displayDate || "Details coming soon" }}
 				</p>
 				<div v-if="hourLines.length" class="flex items-start gap-2">
 					<vue-feather type="clock" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
@@ -154,7 +208,7 @@ function shortPlace(name) {
 				<div class="flex items-start gap-2">
 					<vue-feather type="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
 					<div class="min-w-0 flex-1">
-						<p class="truncate font-medium text-ink" :title="location.name">
+						<p class="font-medium text-ink wrap-anywhere" :title="location.name">
 							<a
 								v-if="location.mapUrl"
 								:href="location.mapUrl"
@@ -162,8 +216,8 @@ function shortPlace(name) {
 								rel="noopener"
 								class="hover:text-accent-ink hover:underline"
 								:aria-label="`${shortPlace(location.name)} (open in maps)`"
-							>{{ shortPlace(location.name) }}</a>
-							<span v-else>{{ shortPlace(location.name) }}</span>
+							>{{ location.name }}</a>
+							<span v-else>{{ location.name }}</span>
 						</p>
 						<!-- MRT and the extra-locations toggle share one line -->
 						<p v-if="mrt || location.additionalLocations" class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -215,9 +269,17 @@ function shortPlace(name) {
 				</div>
 			</div>
 
-			<!-- Sources sits in a reserved slot at the end of the last tag line, so it never wraps onto a line alone -->
+			<a
+				v-if="event.link"
+				:href="event.link"
+				target="_blank"
+				rel="noopener"
+				class="mt-2 flex items-center justify-center gap-2 rounded-full bg-night px-4 py-3 text-sm font-semibold text-cream"
+			>
+				Visit event website <VueFeather type="arrow-up-right" class="size-4" aria-hidden="true" />
+			</a>
 			<div class="relative mt-2 border-t border-line/70 pt-2.5">
-				<ul class="flex flex-wrap gap-1.5" :class="{ 'pr-12': sources.length }" aria-label="Categories">
+				<ul class="flex flex-wrap gap-1.5" aria-label="Categories">
 					<li
 						v-for="category in event.category"
 						:key="category"
@@ -227,35 +289,17 @@ function shortPlace(name) {
 						{{ category }}
 					</li>
 				</ul>
-				<VMenu v-if="sources.length" class="absolute bottom-0 right-0" :distance="6" placement="top-end">
-					<button
-						type="button"
-						:aria-label="`Event sources (${sources.length})`"
-						:title="`Found on ${sources.length} ${sources.length === 1 ? 'source' : 'sources'}`"
-						class="relative -mr-1.5 flex h-5 items-center gap-1 rounded-md px-1.5 text-xs font-medium tabular-nums leading-4 text-ink-3 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:bg-sunken hover:text-ink"
-					>
-						<vue-feather type="info" class="h-3.5 w-3.5" aria-hidden="true" />
-						{{ sources.length }}
-					</button>
-					<template #popper>
-						<div class="max-h-[50vh] w-[min(17rem,85vw)] overflow-y-auto rounded-xl bg-surface p-2 text-ink shadow-pop ring-1 ring-line">
-							<p class="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-3">Found on</p>
-							<ol>
-								<li v-for="(source, i) in sources" :key="i">
-									<a
-										:href="source.url"
-										target="_blank"
-										rel="noopener"
-										class="group/source block rounded-lg px-2 py-1.5 hover:bg-sunken"
-									>
-										<span v-if="domainOf(source.url)" class="block text-[13px] font-semibold text-ink group-hover/source:text-accent-ink">{{ domainOf(source.url) }}</span>
-										<span class="line-clamp-2 text-xs leading-snug text-ink-3">{{ source.title || source.url }}</span>
-									</a>
-								</li>
-							</ol>
-						</div>
-					</template>
-				</VMenu>
+				<details v-if="sources.length" class="mt-3 text-sm">
+					<summary class="cursor-pointer py-2 font-medium">Sources ({{ sources.length }})</summary>
+					<ol>
+						<li v-for="(source, i) in sources" :key="i">
+							<a :href="source.url" target="_blank" rel="noopener" class="block rounded-lg p-2 hover:bg-sunken">
+								<span class="block font-semibold">{{ domainOf(source.url) }}</span>
+								<span class="text-xs text-ink-2 wrap-anywhere">{{ source.title || source.url }}</span>
+							</a>
+						</li>
+					</ol>
+				</details>
 			</div>
 		</div>
 	</article>

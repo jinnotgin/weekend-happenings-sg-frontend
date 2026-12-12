@@ -3,7 +3,7 @@ import { computed } from "vue";
 import VueFeather from "vue-feather";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 
-const props = defineProps({ event: { type: Object, required: true } });
+const props = defineProps({ compact: Boolean, event: { type: Object, required: true } });
 const savedEvents = useSavedEventsStore();
 const isSaved = computed(() => savedEvents.isSaved(props.event.id));
 const canSave = computed(() => typeof props.event.id === "string" && Boolean(props.event.id.trim()));
@@ -20,12 +20,15 @@ const handleClick = (event) => {
 	<button
 		type="button"
 		class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card ring-1 transition-[scale,background-color,color] duration-200 ease-out-quart after:absolute after:-inset-1 after:rounded-full after:content-[''] hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
-		:class="isSaved
+		:class="compact
+			? (isSaved ? 'bg-[#ffe17a] text-ink ring-transparent' : 'bg-transparent text-ink-2 shadow-none ring-transparent hover:bg-surface')
+			: isSaved
 			? 'bg-accent text-surface ring-accent'
 			: 'bg-surface/95 text-ink ring-ink/10 hover:text-accent-ink'"
 		:disabled="!canSave"
 		:aria-pressed="isSaved ? 'true' : 'false'"
 		:aria-label="label"
+		:aria-description="event.title"
 		:title="label"
 		@click="handleClick"
 	>

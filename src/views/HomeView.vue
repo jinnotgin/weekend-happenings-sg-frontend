@@ -18,7 +18,7 @@ import {
 	formatRangeLabel,
 } from "@/utils/discovery.js";
 import VueFeather from "vue-feather";
-import EventCard from "@/components/EventCard.vue";
+import EventFeed from "@/components/EventFeed.vue";
 import RoundelMark from "@/components/RoundelMark.vue";
 
 const events = useEventsStore();
@@ -65,65 +65,6 @@ const formattedGenerationDate = computed(() => {
 		.trim();
 	return `${datePart}, ${normalizedTime}`;
 });
-
-const createLocationSummary = (event) => {
-	const locationsArray = Array.isArray(event.locations)
-		? event.locations.filter(Boolean)
-		: [];
-	const fallbackName =
-		event.location ||
-		locationsArray[0]?.name ||
-		locationsArray[0]?.approximate_region ||
-		"Details coming soon";
-
-	const summarizeLocation = (location, fallback) => {
-		if (!location) {
-			return null;
-		}
-		const detailSegments = [];
-		if (location.approximate_region) {
-			detailSegments.push(location.approximate_region);
-		}
-		if (location.approximate_nearest_mrt) {
-			detailSegments.push(`Near ${location.approximate_nearest_mrt}`);
-		}
-		return {
-			name: location.name || location.approximate_region || fallback,
-			details: detailSegments.join(" • ") || null,
-			mapUrl: location.google_maps_url || null,
-			venueId: location.venue_id || null,
-			venueName: location.venue_name || location.name || null,
-		};
-	};
-
-	if (!locationsArray.length) {
-		return {
-			name: fallbackName,
-			details: null,
-			mapUrl: null,
-			venueId: null,
-			venueName: null,
-			additionalLocations: 0,
-			otherLocations: [],
-		};
-	}
-
-	const [primaryLocation, ...otherLocationsRaw] = locationsArray;
-	const primarySummary = summarizeLocation(primaryLocation, fallbackName);
-	const otherLocations = otherLocationsRaw
-		.map((location) => summarizeLocation(location, fallbackName))
-		.filter(Boolean);
-
-	return {
-		name: primarySummary?.name || fallbackName,
-		details: primarySummary?.details || null,
-		mapUrl: primarySummary?.mapUrl || null,
-		venueId: primarySummary?.venueId || null,
-		venueName: primarySummary?.venueName || null,
-		additionalLocations: otherLocations.length,
-		otherLocations,
-	};
-};
 
 const getEventVenueIds = (event) => {
 	return (Array.isArray(event.locations) ? event.locations : [])
@@ -255,7 +196,6 @@ const filteredEvents = computed(() => {
 	return candidates.map((event) => ({
 		...event,
 		displayDate: formatEventDate(event),
-		locationSummary: createLocationSummary(event),
 		isNew: isNewEvent(event),
 	}));
 });
@@ -323,7 +263,7 @@ async function retryFetchEvents() {
 </script>
 
 <template>
-	<div class="flex flex-col gap-6">
+	<div class="flex flex-col gap-3 sm:gap-5">
 		<!-- First load of the events feed: the roundel's dot rides its line -->
 		<div
 			v-if="
@@ -487,35 +427,12 @@ async function retryFetchEvents() {
 				</template>
 			</div>
 
-			<section
-				v-for="group in eventGroups"
-				v-show="filteredEvents.length > 0"
-				:key="group.label || 'all'"
-				:aria-label="group.label || undefined"
-				:aria-busy="isFilterSettling || undefined"
-				class="flex flex-col gap-4 transition-opacity duration-200 ease-out"
-				:class="{ 'opacity-[0.45]': isFilterSettling }"
-			>
-				<h2 v-if="group.label" class="flex items-baseline gap-2 text-xl font-semibold text-ink sm:text-2xl">
-					{{ group.label }}
-					<span class="font-sans text-sm font-medium text-ink-3">{{ group.items.length }}</span>
-				</h2>
-				<ul class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-					<li
-						v-for="(event, index) in group.items"
-						:key="event.id || index"
-						class="min-w-0"
-						data-event-card
-						:data-event-index="index"
-						:class="{ 'opacity-75': group.label === 'Past events' }"
-					>
-						<EventCard
-							:event="event"
-							:show-saved-copy-note="Boolean(event.isSavedCopy && events.fetchEventsStatus === 'success')"
-						/>
-					</li>
-				</ul>
-			</section>
+			<EventFeed
+				v-if="filteredEvents.length"
+				:groups="eventGroups"
+				:settling="isFilterSettling"
+				:updated="events.fetchEventsStatus === 'success'"
+			/>
 
 			<p
 				v-show="filteredEvents.length > 0 && !isSavedFilterActive && formattedGenerationDate"

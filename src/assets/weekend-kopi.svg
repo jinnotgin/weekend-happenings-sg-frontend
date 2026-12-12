@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" stroke="#281e36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <g transform="rotate(-12 110 95)">
+    <ellipse cx="106" cy="154" rx="91" ry="14" fill="#e9a445" stroke="none"/>
+    <!-- Kaya toast -->
+    <g transform="rotate(14 144 90)">
+      <path d="M92 118V64C63 37 99 11 143 16c43-4 77 24 51 50v52z" fill="#d77d40"/>
+      <path d="M98 112V59C76 36 109 18 143 23c33-3 65 15 44 38v51z" fill="#9fc675"/>
+      <path d="M104 104V56C81 33 117 12 149 17c38-3 65 19 44 42v45z" fill="#f6ad5c"/>
+      <path d="M113 94V51C99 33 127 24 147 27c25-2 48 10 36 27v40z" fill="#ffe2a2" stroke="none"/>
+      <path d="m139 46 27-6 4 17-27 6z" fill="#ffda46" stroke-width="3"/>
+      <path d="m127 40 1 1m45 33 1 1m-13 5 1 1" stroke="#cb7e42"/>
+    </g>
+    <!-- Kopitiam cup and saucer -->
+    <ellipse cx="81" cy="140" rx="71" ry="19" fill="#9bdfcd"/>
+    <ellipse cx="81" cy="137" rx="57" ry="12" stroke-width="2.5"/>
+    <path d="M126 83c43-15 44 39-7 38l2-11c34 1 35-26 3-15z" fill="#fff9e5"/>
+    <path d="M29 77c2 49 15 67 52 67s50-20 52-67z" fill="#fff9e5"/>
+    <path d="M34 101q46 20 94 0m-88 16q39 18 82 0" stroke="#258e80" stroke-width="5"/>
+    <ellipse cx="81" cy="77" rx="52" ry="17" fill="#fff9e5"/>
+    <ellipse cx="81" cy="80" rx="43" ry="11" fill="#693b2a" stroke-width="3"/>
+    <path d="M49 80q5-4 15-4" stroke="#ffca87" stroke-width="3"/>
+    <path d="M51 54C37 37 65 36 54 18m18 32c-9-12 9-17 4-26" />
+    <path d="m18 58-9-9m17-2-4-13m154 97 12-7m-7 16 15 1" stroke-width="3"/>
+  </g>
+</svg>

@@ -3,17 +3,17 @@
 // obvious association; the rest are spaced around the wheel so neighbours in the grid stay distinct.
 // `l`/`c` tune lightness and chroma where a hue reads muddy at the default (yellow turns olive when dark).
 const KNOWN = {
-	"Shopping & Markets": { hue: 355, c: 0.14, l: 0.58, icon: "shopping-bag" },
-	"Festive Celebrations": { hue: 27, c: 0.16, icon: "gift" },
-	"Food & Drink": { hue: 55, c: 0.09, l: 0.5, icon: "coffee" },
-	Outdoor: { hue: 85, c: 0.15, l: 0.66, icon: "sun" },
-	"Sports & Fitness": { hue: 150, icon: "activity" },
-	"Arts & Culture": { hue: 185, icon: "pen-tool" },
-	"Family & Kids": { hue: 225, icon: "smile" },
-	"Exhibitions & Fairs": { hue: 255, icon: "image" },
-	"Workshops & Talks": { hue: 278, icon: "book-open" },
-	"Music & Nightlife": { hue: 302, icon: "music" },
-	"Theatre & Performance": { hue: 328, icon: "film" },
+	"Shopping & Markets": { hue: 355, c: 0.14, l: 0.58, icon: "shopping-bag", illustration: "market" },
+	"Festive Celebrations": { hue: 27, c: 0.16, icon: "gift", illustration: "lanterns" },
+	"Food & Drink": { hue: 55, c: 0.09, l: 0.5, icon: "coffee", illustration: "kopi" },
+	Outdoor: { hue: 85, c: 0.15, l: 0.66, icon: "sun", illustration: "sun" },
+	"Sports & Fitness": { hue: 150, icon: "activity", illustration: "trainer" },
+	"Arts & Culture": { hue: 185, icon: "pen-tool", illustration: "palette" },
+	"Family & Kids": { hue: 225, icon: "smile", illustration: "wheel" },
+	"Exhibitions & Fairs": { hue: 255, icon: "image", illustration: "gallery" },
+	"Workshops & Talks": { hue: 278, icon: "book-open", illustration: "notebook" },
+	"Music & Nightlife": { hue: 302, icon: "music", illustration: "gig" },
+	"Theatre & Performance": { hue: 328, icon: "film", illustration: "masks" },
 };
 
 function hashHue(name) {
@@ -24,6 +24,18 @@ function hashHue(name) {
 
 export function categoryMeta(name) {
 	return KNOWN[name] || { hue: hashHue(name), icon: "tag" };
+}
+
+export const headerArtNames = [...Object.values(KNOWN).map(({ illustration }) => illustration), "shophouses", "doodle"];
+
+export function nextHeaderArt(previous, leaving) {
+	const choices = headerArtNames.filter((name) => name !== previous && name !== leaving);
+	return choices[Math.floor(Math.random() * choices.length)];
+}
+
+// Categories are appended on selection, so removing one restores the previous artwork.
+export function headerIllustration(categories, generalArt) {
+	return categoryMeta(categories.at(-1)).illustration ?? generalArt;
 }
 
 /** Colour for a category's icon: the only place the category hue shows in lists. */

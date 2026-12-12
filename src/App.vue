@@ -5,7 +5,7 @@ import VueFeather from "vue-feather";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { mapPlaces, presetDateRange, formatRangeLabel, matchesDates } from "@/utils/discovery.js";
-import { categoryMeta, categoryIconStyle } from "@/utils/categories.js";
+import { categoryMeta, categoryIconStyle, headerIllustration, nextHeaderArt } from "@/utils/categories.js";
 import { hideAllPoppers } from "floating-vue";
 import HeroStack from "@/components/HeroStack.vue";
 import DateFilterMenu from "@/components/DateFilterMenu.vue";
@@ -119,6 +119,26 @@ const search = ref("");
 const startDate = ref("");
 const endDate = ref("");
 const activeCategories = ref([]);
+const illustrations = import.meta.glob("./assets/weekend-*.svg", { eager: true, import: "default" });
+function pickGeneralArt(leaving) {
+	try {
+		const name = nextHeaderArt(sessionStorage.getItem("lastHeaderArt"), leaving);
+		sessionStorage.setItem("lastHeaderArt", name);
+		return name;
+	} catch {
+		return nextHeaderArt(undefined, leaving);
+	}
+}
+const generalArt = ref(pickGeneralArt());
+watch(activeCategories, (categories, previous) => {
+	if (!categories.length && previous.length) {
+		generalArt.value = pickGeneralArt(headerIllustration(previous, generalArt.value));
+	}
+});
+const headerArt = computed(() => {
+	const name = headerIllustration(activeCategories.value, generalArt.value);
+	return illustrations[`./assets/weekend-${name}.svg`];
+});
 // Per-category counts within the chosen dates, most-listed first.
 const categoryCounts = computed(() => {
 	const dates = presetDateRange(activeTimeRange.value, { startDate: startDate.value, endDate: endDate.value });
@@ -534,7 +554,7 @@ function isEditableTarget(target) {
 }
 
 function handleGlobalKeydown(event) {
-	if (route.path !== "/" || showAreaPicker.value) return;
+	if (route.path !== "/" || showAreaPicker.value || document.querySelector("dialog[open]")) return;
 
 	if (event.key === "Escape" && quickSearchOpen.value) {
 		if (isQuickPopperOpen.value) {
@@ -884,43 +904,44 @@ const currentYear = new Date().getFullYear();
 	<!-- Hero band (Explore + Saved) -->
 	<section
 		v-if="isCurrentRoute('/') || isCurrentRoute('/saved')"
-		class="relative overflow-hidden bg-night text-cream"
-		:class="isCurrentRoute('/') ? 'pb-23 sm:pb-22.5' : 'pb-10 sm:pb-14'"
+		class="weekend-band relative overflow-hidden text-ink"
+		:class="isCurrentRoute('/') ? 'pb-20 md:pb-16 lg:pb-18' : 'pb-10 sm:pb-14'"
 		:aria-labelledby="isCurrentRoute('/') ? 'explore-title' : 'saved-title'"
 	>
 		<!-- A few of the current picks, fanned like postcards -->
 		<div
 			v-if="isCurrentRoute('/') && resultPicks.length"
-			class="absolute top-8 z-10 hidden lg:right-[max(1.5rem,calc((100vw-72rem)/2+1rem))] lg:block"
+			class="absolute top-2 z-10 hidden origin-top-right scale-90 lg:right-[max(1.5rem,calc((100vw-72rem)/2+1rem))] lg:block"
 		>
 			<HeroStack :picks="resultPicks" />
 		</div>
 
-		<div class="relative mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-14">
+		<div class="relative mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 sm:pt-6">
+			<img v-if="isCurrentRoute('/')" class="weekend-art" :src="headerArt" alt="" />
 			<template v-if="isCurrentRoute('/')">
-				<p class="text-sm font-medium text-cream/70">
+				<p class="hidden text-sm font-medium text-ink-2 sm:block">
 					{{ activeVenueId ? activeVenueName : "Singapore" }} · {{ activeRangeLabel }}
 				</p>
 				<h1
 					id="explore-title"
-					class="mt-2 max-w-3xl font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-[-0.035em] sm:text-7xl"
+					class="mt-2 max-w-[75%] lg:max-w-[43%] font-display text-[clamp(1.7rem,8.3vw,2.25rem)] font-extrabold leading-[0.95] tracking-[-0.035em] sm:text-5xl lg:text-[3.5rem]"
 				>
 					<span class="block">
 						<template v-if="resultCount !== null">{{ resultCount }} {{ resultCount === 1 ? "thing" : "things" }} to do</template>
 						<template v-else>Things to do</template>
 					</span>
-					<span class="block text-accent">{{ activeVenueId ? `at ${activeVenueName}` : heroPhrases[activeTimeRange] }}</span>
+					<span class="headline-accent">{{ activeVenueId ? `at ${activeVenueName}` : heroPhrases[activeTimeRange] }}</span>
 				</h1>
-				<p class="mt-4 max-w-md text-[15px] leading-relaxed text-cream/75">
-					Gigs, markets, shows and festivals, rounded up<template v-if="events.sources.length"> from {{ events.sources.length }} sources</template> so you don't have to.
+				<p class="mt-4 hidden max-w-[40%] text-[15px] leading-relaxed text-ink-2 lg:block">
+					Gigs, markets, festivals &amp; a few surprises.
 				</p>
 			</template>
 			<template v-else>
-				<p class="text-sm font-medium text-cream/70">Saved in this browser</p>
-				<h1 id="saved-title" class="mt-2 font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-[-0.035em] sm:text-7xl">
-					Your <span class="text-accent">shortlist</span>
+				<p class="hidden text-sm font-medium text-ink-2 sm:block">Saved in this browser</p>
+				<h1 id="saved-title" class="mt-2 font-display text-[clamp(1.7rem,8.3vw,2.25rem)] font-extrabold leading-[0.95] tracking-[-0.035em] sm:text-5xl lg:text-[3.5rem]">
+					Your <span class="headline-accent">shortlist</span>
 				</h1>
-				<p class="mt-4 max-w-md text-[15px] leading-relaxed text-cream/75">
+				<p class="mt-4 hidden max-w-[40%] text-[15px] leading-relaxed text-ink-2 lg:block">
 					Past events drop to the bottom so you can look back on them.
 				</p>
 			</template>
@@ -928,9 +949,9 @@ const currentYear = new Date().getFullYear();
 	</section>
 
 	<!-- Search + filter bar: summaries first, details on demand -->
-	<div v-if="isCurrentRoute('/')" ref="filterBar" class="relative z-20 mx-auto -mt-15 w-full max-w-6xl px-4 sm:-mt-8.5 sm:px-6">
+	<div v-if="isCurrentRoute('/')" ref="filterBar" class="relative z-20 mx-auto -mt-15 w-full max-w-6xl px-4 md:-mt-8.5 sm:px-6">
 		<div
-			class="flex flex-col rounded-[22px] bg-surface p-1.5 shadow-pop ring-1 ring-ink/5 md:flex-row md:items-stretch md:rounded-full"
+			class="flex flex-col rounded-[20px] border-[1.5px] border-ink bg-surface p-1.5 shadow-[3px_4px_0_#382743] md:flex-row md:items-stretch"
 		>
 			<div class="relative flex min-w-0 flex-1 items-center">
 				<label for="event-search" class="sr-only">Search events, venues, or MRTs</label>
@@ -957,7 +978,7 @@ const currentYear = new Date().getFullYear();
 				</button>
 			</div>
 
-			<div class="grid grid-cols-3 border-t border-line pt-1.5 md:flex md:border-l md:border-t-0 md:pl-1.5 md:pt-0">
+			<div class="grid grid-cols-[1.15fr_1.15fr_1fr] border-t border-line pt-1.5 md:flex md:border-l md:border-t-0 md:pl-1.5 md:pt-0">
 				<!-- When -->
 				<VDropdown :distance="10" :overflow-padding="12" placement="bottom-start" class="min-w-0" :flip="false" @show="revealFilterBar" @apply-show="revealFilterBar">
 					<template #default="{ shown }">
@@ -1099,7 +1120,7 @@ const currentYear = new Date().getFullYear();
 	<main
 		id="main"
 		ref="mainContentRef"
-		class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8"
+		class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-4 sm:px-6 sm:pt-8"
 		:class="{ 'quick-search-main-floor': quickSearchOpen }"
 	>
 		<RouterView
@@ -1134,6 +1155,49 @@ const currentYear = new Date().getFullYear();
 </template>
 
 <style>
+@media (max-width: 370px) {
+	header nav[aria-label="Main navigation"] a { padding-inline: 0.4rem; }
+}
+.weekend-band {
+	background-color: #ffdf72;
+	background-image: conic-gradient(#fff3ad55 25%, transparent 0 50%, #fff3ad55 0 75%, transparent 0);
+	background-size: 40px 40px;
+	border-bottom: 1.5px solid;
+}
+.weekend-art {
+	position: absolute;
+	right: 3%;
+	top: 0.6rem;
+	width: min(25%, 10rem);
+	transform: rotate(7deg);
+}
+@media (min-width: 64rem) {
+	.weekend-art {
+		width: 17%;
+		right: 40%;
+		top: 2.2rem;
+	}
+}
+.headline-accent {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+	isolation: isolate;
+	font-family: Georgia, "Times New Roman", serif;
+	font-style: italic;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+	transform: rotate(-2deg);
+}
+.headline-accent::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 19% -4% -12% -2%;
+	background: #ff9dbb;
+	clip-path: polygon(0 8%, 99% 0, 97% 28%, 100% 40%, 98% 96%, 1% 100%, 2% 61%);
+}
+
 .fade-enter-active,
 .fade-leave-active {
 	transition: opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1);
@@ -1205,6 +1269,14 @@ const currentYear = new Date().getFullYear();
 @media (min-width: 768px) {
 	.filter-seg-value {
 		font-size: 0.875rem;
+	}
+}
+@media (max-width: 370px) {
+	.filter-seg {
+		padding-inline: 0.25rem;
+	}
+	.filter-seg-value {
+		font-size: 0.72rem;
 	}
 }
 .filter-seg.is-set .filter-seg-label {

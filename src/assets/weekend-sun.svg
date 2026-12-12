@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" fill="none" stroke="#271e36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="112" cy="176" rx="75" ry="5" fill="#e59d45" stroke="none"/>
+  <!-- Legs and trainers -->
+  <path d="M99 113q-2 25-35 32m54-32q24 12 32 33" stroke-width="8"/>
+  <path d="M69 138l7 14-26 18q-10 5-14-6l-7-30q-1-11 8-11 13 1 17 17zM138 140l17-7q6 12 18 10 20-3 20 13l-46 12z" fill="#ff9abe"/>
+  <path d="M30 127l11 37q1 5 8 5m97-7 46-12M49 134l-7 4m11 2-8 4m121-1-1 6m-6-8-1 6" stroke-width="3"/>
+  <!-- Arms -->
+  <path d="M77 76Q45 70 36 99M144 79q24 18 41-15" stroke-width="7"/>
+  <path d="M40 95q15 9 7 16-3 2-7-3-3 16-13 9-12-1-7-13 3-10 13-12zM176 62q-11-12-4-15 4-2 9 5l1-20q2-6 7-3l2 19 10-13q7-3 7 4l-9 16q9 7-1 15-13 8-22-8z" fill="#fff9e7" stroke-width="3"/>
+  <!-- Sunburst -->
+  <path d="M105 6l12 21 22-14 1 26 26-2-12 23 21 12-23 12 13 23-26-1-2 25-22-14-13 22-11-23-24 12 2-25-26-2 15-21-22-14 24-9-11-24 26 4 4-25 18 16z" fill="#ff754a"/>
+  <g transform="rotate(-9 105 70)">
+    <circle cx="105" cy="71" r="45" fill="#ffdf55" stroke-width="3"/>
+    <path d="M67 57h32q1 22-16 22-13 0-16-22zm44 0h32q-2 22-16 22-15 0-16-22z" fill="#271e36"/>
+    <path d="M99 61q6-5 12 0M62 56l6 2m75 0 5-2"/>
+    <path d="M76 68l6-7m0 11 8-10m29 6 6-7m0 11 8-10" stroke="#fff6e7" stroke-width="2.5"/>
+    <path d="M88 88q15 22 34 0m-38 2 6-5m30 0 6 5" stroke-width="3.5"/>
+  </g>
+  <path d="M12 60h16M8 73l15 1m166 33 12-7m-8 16 15 1" stroke-width="3"/>
+</svg>

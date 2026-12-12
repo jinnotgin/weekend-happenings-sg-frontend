@@ -65,19 +65,19 @@
 @layer base {
 	:root {
 		/* OKLCH channels; wrapped as Tailwind colours in @theme above */
-		--paper: 0.982 0.008 75;
+		--paper: 0.982 0.017 85;
 		--surface: 0.997 0.003 75;
 		--sunken: 0.955 0.01 70;
-		--ink: 0.22 0.018 40;
+		--ink: 0.25 0.04 298;
 		--ink-2: 0.44 0.015 45;
-		--ink-3: 0.6 0.012 50;
+		--ink-3: 0.51 0.018 298;
 		--line: 0.91 0.01 65;
 		--accent: 0.64 0.19 33;
 		--accent-ink: 0.52 0.17 33;
 		--accent-soft: 0.95 0.035 40;
 		--danger: 0.55 0.19 27;
-		--night: 0.27 0.05 168;
-		--night-2: 0.34 0.055 168;
+		--night: 0.26 0.048 298;
+		--night-2: 0.34 0.055 298;
 		--cream: 0.96 0.025 85;
 
 		font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

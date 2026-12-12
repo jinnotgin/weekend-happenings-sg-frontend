@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" fill="none" stroke="#281e36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="111" cy="166" rx="80" ry="9" fill="#e7a348" stroke="none"/>
+  <g transform="rotate(-12 110 95)">
+    <circle cx="108" cy="82" r="64" fill="#fff7db"/>
+    <path d="M44 82h128M108 18v128M63 37l90 90M63 127l90-90" stroke-width="3"/>
+    <path d="M67 164 108 74l41 90h-16l-25-60-25 60z" fill="#ff9069"/>
+    <circle cx="108" cy="82" r="17" fill="#ffe064"/>
+    <path d="M54 164h108"/>
+    <defs>
+      <g id="cabin">
+        <rect x="-14" y="-12" width="28" height="27" rx="9" fill="currentColor"/>
+        <path d="M-13 1h26M0 0v-11" stroke-width="3"/>
+      </g>
+    </defs>
+    <use href="#cabin" x="108" y="22" color="#ff97bb"/>
+    <use href="#cabin" x="63" y="39" color="#96e1cb"/>
+    <use href="#cabin" x="153" y="39" color="#bca8fc"/>
+    <use href="#cabin" x="44" y="82" color="#bca8fc"/>
+    <use href="#cabin" x="172" y="82" color="#ff97bb"/>
+    <use href="#cabin" x="63" y="127" color="#ff97bb"/>
+    <use href="#cabin" x="153" y="127" color="#96e1cb"/>
+    <path d="M24 39v16m-8-8h16m158 59v17m-8-9h16"/>
+  </g>
+</svg>

@@ -11,6 +11,7 @@ let server;
 let useEventsStore;
 let useSavedEventsStore;
 let HomeView;
+let EventCard;
 let SaveButton;
 let pinia;
 let storage;
@@ -27,6 +28,7 @@ before(async () => {
   ({ useEventsStore } = await server.ssrLoadModule('/src/stores/events.js'));
   ({ useSavedEventsStore } = await server.ssrLoadModule('/src/stores/savedEvents.js'));
   ({ default: HomeView } = await server.ssrLoadModule('/src/views/HomeView.vue'));
+  ({ default: EventCard } = await server.ssrLoadModule('/src/components/EventCard.vue'));
   ({ default: SaveButton } = await server.ssrLoadModule('/src/components/SaveButton.vue'));
 });
 after(async () => { await server?.close(); delete globalThis.window; });
@@ -164,6 +166,12 @@ test('an older optional refresh cannot overwrite a newer registry', async (t) =>
   assert.equal(events.venueRedirects.old, 'current');
 });
 
+async function renderDetail(event) {
+  const app = createSSRApp(EventCard, { event });
+  app.use(pinia);
+  return renderToString(app);
+}
+
 async function renderSaved() {
   return renderHome('anywhere', '/saved', 'anyTime');
 }
@@ -173,10 +181,11 @@ test('saved copies remain readable during errors and after leaving the feed', as
   const events = useEventsStore();
   events.fetchEventsStatus = 'error';
   let html = await renderSaved();
-  assert.match(html, /Details/);
-  assert.match(html, /14–15 Nov 2026/);
-  assert.match(html, /10am–6pm/);
-  assert.match(html, /Gallery/);
+  const detail = await renderDetail(useSavedEventsStore().list[0].event);
+  assert.match(detail, /Details/);
+  assert.match(detail, /14–15 Nov 2026/);
+  assert.match(detail, /10am–6pm/);
+  assert.match(detail, /Gallery/);
   assert.match(html, /Retry/);
   assert.match(html, /role="alert"/);
   assert.doesNotMatch(html, /Not in the current listings/);
@@ -380,6 +389,26 @@ async function renderHome(
   return renderToString(app);
 }
 
+test('each listing opens the shared dialog and keeps long details out of the feed', async () => {
+  const events = useEventsStore();
+  events.items = [
+    { ...fixture('a', 'First show'), description: 'First description' },
+    { ...fixture('b', 'Second show'), description: 'Second description' },
+  ];
+  events.fetchEventsStatus = 'success';
+  const html = await renderHome('anywhere', '/', 'anyTime');
+  assert.equal((html.match(/data-event-card/g) || []).length, 2);
+  assert.equal((html.match(/aria-haspopup="dialog"/g) || []).length, 2);
+  assert.equal((html.match(/<dialog/g) || []).length, 1);
+  assert.match(html, /First show/);
+  assert.match(html, /Second show/);
+  assert.doesNotMatch(html, /First description|Second description|10am–6pm/);
+  const detail = await renderDetail(events.items[1]);
+  assert.match(detail, /Second description/);
+  assert.match(detail, /10am–6pm/);
+  assert.doesNotMatch(detail, /First description/);
+});
+
 test('saved feed filters by event identity, not shared venue, and cards have one save control', async () => {
   const events = useEventsStore();
   events.items = [fixture('e_a', 'Exhibition A'), fixture('e_b', 'Exhibition B')];
@@ -477,7 +506,7 @@ test('event card displays explicit datetime (not 1970), venue name, and source t
     },
   ];
   events.fetchEventsStatus = 'success';
-  const html = await renderHome('anywhere', '/', 'anyTime');
+  const html = await renderDetail(events.items[0]);
   assert.match(html, /Until 03 Jan 2027/);
   assert.doesNotMatch(html, /1 Jan 1970/);
   assert.match(html, /Changi Airport T3/);
