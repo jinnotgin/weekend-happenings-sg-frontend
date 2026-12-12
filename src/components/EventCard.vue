@@ -271,15 +271,6 @@ function shortPlace(name) {
 
 			<div v-if="event.link || location.mapUrl" class="mt-2 flex items-stretch gap-2.5">
 				<a
-					v-if="event.link"
-					:href="event.link"
-					target="_blank"
-					rel="noopener"
-					class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-night px-3 py-3 text-center text-sm font-semibold text-cream hover:bg-night-2"
-				>
-					Visit event website <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
-				</a>
-				<a
 					v-if="location.mapUrl"
 					:href="location.mapUrl"
 					target="_blank"
@@ -291,6 +282,15 @@ function shortPlace(name) {
 				>
 					<VueFeather type="navigation" class="size-5" aria-hidden="true" />
 					<span v-if="!event.link">Open in Google Maps</span>
+				</a>
+				<a
+					v-if="event.link"
+					:href="event.link"
+					target="_blank"
+					rel="noopener"
+					class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-night px-3 py-3 text-center text-sm font-semibold text-cream hover:bg-night-2"
+				>
+					Visit event website <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
 				</a>
 			</div>
 			<div class="relative mt-2 border-t border-line/70 pt-2.5">

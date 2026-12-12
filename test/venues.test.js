@@ -516,12 +516,12 @@ test('event card displays explicit datetime (not 1970), venue name, and source t
   assert.match(html, /Visit Singapore/);
 });
 
-test('event actions link to the primary venue in Google Maps when available', async () => {
+test('Google Maps precedes the website action when a venue link is available', async () => {
   const event = { ...fixture(), link: 'https://example.com/show' };
   assert.doesNotMatch(await renderDetail(event), /Open in Google Maps/);
   event.locations[0].google_maps_url = 'https://maps.google.com/?q=Gallery';
   const html = await renderDetail(event);
-  assert.match(html, /Visit event website.*href="https:\/\/maps.google.com\/\?q=Gallery"[^>]*aria-label="Navigate to Gallery in Google Maps"/s);
+  assert.match(html, /href="https:\/\/maps.google.com\/\?q=Gallery"[^>]*aria-label="Navigate to Gallery in Google Maps".*Visit event website/s);
   const mapsOnly = await renderDetail({ ...event, link: null });
   assert.match(mapsOnly, />Open in Google Maps<\/span>/);
   assert.doesNotMatch(mapsOnly, /Visit event website/);
