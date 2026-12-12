@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import VueFeather from "vue-feather";
 import EventCard from "./EventCard.vue";
 import SaveButton from "./SaveButton.vue";
 import { categoryArtStyle, categoryMeta } from "@/utils/categories.js";
+import { createSheetSwipe } from "@/utils/sheetSwipe.js";
 import { dateStub } from "@/utils/discovery.js";
 
 const props = defineProps({
@@ -13,6 +14,8 @@ const props = defineProps({
 });
 
 const sheet = ref(null);
+const swipe = createSheetSwipe();
+onUnmounted(swipe.reset);
 const selectedKey = ref(null);
 const broken = ref(new Set());
 const keyOf = (event) => event.id || event.link || [event.title, event.displayDate, event.location].join("|");
@@ -103,9 +106,14 @@ function dateLabel(event) {
 			class="sheet"
 			:aria-label="selected?.title || 'Event details'"
 			@click.self="sheet.close()"
-			@close="selectedKey = null"
+			@touchstart.passive="swipe.start"
+			@touchmove="swipe.move"
+			@touchend="swipe.end"
+			@touchcancel="swipe.cancel"
+			@close="swipe.close($event); selectedKey = null"
 		>
-			<div class="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-1">
+			<div data-sheet-header class="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 pt-3 pb-1 md:pt-1">
+				<span aria-hidden="true" class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-ink/25 md:hidden"></span>
 				<h2 tabindex="-1" autofocus class="font-display font-bold outline-none">Event details</h2>
 				<button type="button" aria-label="Close details" class="grid size-11 place-items-center rounded-full hover:bg-sunken" @click="sheet.close()">
 					<VueFeather type="x" class="size-5" aria-hidden="true" />
@@ -238,6 +246,18 @@ function dateLabel(event) {
 	padding-bottom: env(safe-area-inset-bottom);
 	overscroll-behavior: contain;
 }
+@media (width < 48rem) {
+	[data-sheet-header] {
+		touch-action: pinch-zoom;
+		user-select: none;
+	}
+	.sheet {
+		translate: 0 var(--pull, 0px);
+		transition: translate 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+	.sheet::backdrop { transition: background-color 200ms ease-out; }
+	.sheet.dragging, .sheet.dragging::backdrop { transition: none; }
+}
 @media (min-width: 48rem) {
 	.sheet {
 		margin: auto;
@@ -251,7 +271,7 @@ function dateLabel(event) {
 	from { opacity: 0; transform: translateY(14px); }
 }
 .sheet::backdrop {
-	background: rgb(31 23 46 / 55%);
+	background: rgb(31 23 46 / var(--shade, 0.55));
 }
 :global(html:has(dialog.sheet[open])) {
 	overflow: hidden;

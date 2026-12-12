@@ -269,15 +269,30 @@ function shortPlace(name) {
 				</div>
 			</div>
 
-			<a
-				v-if="event.link"
-				:href="event.link"
-				target="_blank"
-				rel="noopener"
-				class="mt-2 flex items-center justify-center gap-2 rounded-full bg-night px-4 py-3 text-sm font-semibold text-cream"
-			>
-				Visit event website <VueFeather type="arrow-up-right" class="size-4" aria-hidden="true" />
-			</a>
+			<div v-if="event.link || location.mapUrl" class="mt-2 flex items-stretch gap-2.5">
+				<a
+					v-if="event.link"
+					:href="event.link"
+					target="_blank"
+					rel="noopener"
+					class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-night px-3 py-3 text-center text-sm font-semibold text-cream hover:bg-night-2"
+				>
+					Visit event website <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
+				</a>
+				<a
+					v-if="location.mapUrl"
+					:href="location.mapUrl"
+					target="_blank"
+					rel="noopener"
+					:aria-label="`Navigate to ${shortPlace(location.name)} in Google Maps`"
+					title="Open in Google Maps"
+					class="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-night text-sm font-semibold text-night hover:bg-sunken"
+					:class="{ 'flex-1': !event.link }"
+				>
+					<VueFeather type="navigation" class="size-5" aria-hidden="true" />
+					<span v-if="!event.link">Open in Google Maps</span>
+				</a>
+			</div>
 			<div class="relative mt-2 border-t border-line/70 pt-2.5">
 				<ul class="flex flex-wrap gap-1.5" aria-label="Categories">
 					<li
