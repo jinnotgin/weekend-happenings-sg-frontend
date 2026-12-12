@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { photoAxis } from "../utils/photoGesture.js";
 
 const props = defineProps({
 	photos: { type: Array, required: true },
@@ -7,7 +8,11 @@ const props = defineProps({
 });
 const emit = defineEmits(["move"]);
 const offset = ref(0);
+// Warm only the adjacent slides once the detail sheet or fullscreen viewer opens.
 const ready = ref(false);
+onMounted(() => {
+	ready.value = true;
+});
 const neighbourSide = ref(1);
 const settling = ref(false);
 let gesture;
@@ -42,40 +47,53 @@ watch(() => props.index, () => {
 onBeforeUnmount(reset);
 
 function begin(ev) {
-	if (!ev.isPrimary) {
+	// Touch events let us claim a horizontal swipe before it reaches the sheet.
+	// Keep pointer capture for mouse and pen drags.
+	if (ev.pointerType === "touch") return;
+	if (ev.touches ? ev.touches.length !== 1 : !ev.isPrimary) {
 		reset();
 		return;
 	}
 	dragged = false;
-	if (ev.button !== 0 || props.photos.length < 2) return;
+	if ((!ev.touches && ev.button !== 0) || props.photos.length < 2) return;
 	// A new swipe can start before the previous animation ends.
 	if (settling.value) finish();
-	ready.value = true;
+	const point = ev.touches ? ev.touches[0] : ev;
 	gesture = {
-		id: ev.pointerId, x: ev.clientX, y: ev.clientY, width: ev.currentTarget.clientWidth,
-		lastX: ev.clientX, lastTime: ev.timeStamp, velocity: 0,
+		id: ev.pointerId, x: point.clientX, y: point.clientY, width: ev.currentTarget.clientWidth,
+		lastX: point.clientX, lastTime: ev.timeStamp, velocity: 0,
 	};
 }
 function drag(ev) {
 	const g = gesture;
 	if (!g || g.id !== ev.pointerId) return;
-	const dx = ev.clientX - g.x;
+	if (ev.touches && ev.touches.length !== 1) return reset();
+	const point = ev.touches ? ev.touches[0] : ev;
+	const dx = point.clientX - g.x;
 	if (!dragged) {
-		if (Math.max(Math.abs(dx), Math.abs(ev.clientY - g.y)) < 6) return;
-		if (Math.abs(dx) <= Math.abs(ev.clientY - g.y)) {
+		const axis = photoAxis(dx, point.clientY - g.y);
+		if (!axis) {
+			if (ev.touches) ev.stopPropagation();
+			return;
+		}
+		if (axis === "vertical") {
 			gesture = null;
 			return;
 		}
 		dragged = true;
-		ev.currentTarget.setPointerCapture(g.id);
+		if (!ev.touches) ev.currentTarget.setPointerCapture(g.id);
+	}
+	if (ev.touches) {
+		ev.stopPropagation();
+		if (ev.cancelable) ev.preventDefault();
 	}
 	if (dx) neighbourSide.value = -Math.sign(dx);
 	offset.value = Math.max(-g.width, Math.min(g.width, dx));
 	const elapsed = ev.timeStamp - g.lastTime;
 	if (elapsed >= 16) {
-		g.velocity = (ev.clientX - g.lastX) / elapsed;
+		g.velocity = (point.clientX - g.lastX) / elapsed;
 		g.lastTime = ev.timeStamp;
-		g.lastX = ev.clientX;
+		g.lastX = point.clientX;
 	}
 }
 function finish() {
@@ -90,7 +108,8 @@ function release(ev) {
 	if (!dragged) return;
 	const dx = offset.value;
 	const flick = ev.timeStamp - g.lastTime < 90 && g.velocity * Math.sign(dx) > 0.5 && Math.abs(dx) > 16;
-	step = ev.type === "pointerup" && (Math.abs(dx) > g.width * 0.22 || flick) ? -Math.sign(dx) : 0;
+	const completed = ev.type === "pointerup" || ev.type === "touchend";
+	step = completed && (Math.abs(dx) > g.width * 0.22 || flick) ? -Math.sign(dx) : 0;
 	settling.value = true;
 	if (dx === -step * g.width || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		finish();
@@ -111,6 +130,10 @@ function suppressDragClick(ev) {
 	<span
 		class="relative block h-full w-full select-none overflow-hidden"
 		style="touch-action: pan-y pinch-zoom"
+		@touchstart.passive="begin"
+		@touchmove="drag"
+		@touchend="release"
+		@touchcancel="release"
 		@pointerdown="begin"
 		@pointermove="drag"
 		@pointerup="release"

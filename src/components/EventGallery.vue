@@ -77,7 +77,7 @@ async function expand() {
 					:srcset="srcsetAt(position)"
 					sizes="(max-width: 640px) 100vw, 480px"
 					:alt="images[position]?.alt || ''"
-					:loading="active ? 'lazy' : 'eager'"
+					:fetchpriority="active ? 'auto' : 'low'"
 					decoding="async"
 					@error="broken"
 					class="h-full w-full object-cover motion-safe:transition-transform duration-700 ease-out-quart pointer-fine:hover:scale-[1.04]"
@@ -120,9 +120,10 @@ async function expand() {
 					</button>
 				</div>
 				<div class="relative min-h-0 flex-1">
-					<PhotoStrip :photos="images" :index="index" @move="move" v-slot="{ position }">
+					<PhotoStrip :photos="images" :index="index" @move="move" v-slot="{ position, active }">
 						<img
 							:src="images[position].large"
+							:fetchpriority="active ? 'auto' : 'low'"
 							:alt="images[position].alt || event.title"
 							class="h-full w-full object-contain"
 							@error="broken"
