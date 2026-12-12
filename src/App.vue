@@ -591,7 +591,7 @@ function revealFilterBar() {
 	if (!bar) return;
 	const { bottom } = bar.getBoundingClientRect();
 	if (window.innerHeight - bottom < 420) {
-		const headerHeight = 72;
+		const headerHeight = (headerRef.value?.getBoundingClientRect().height || 56) + 16;
 		window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - headerHeight, behavior: "smooth" });
 	}
 }
@@ -646,7 +646,7 @@ const currentYear = new Date().getFullYear();
 		</div>
 	</transition>
 
-	<header ref="headerRef" class="sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
+	<header ref="headerRef" class="app-header sticky top-0 z-30 bg-night/95 text-cream backdrop-blur-md">
 		<div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
 			<RouterLink to="/" class="flex items-center gap-2.5 rounded-lg" aria-label="Now in Singapore, home" @click="scrollHomeToTop">
 				<!-- Mark: an interchange roundel -->
@@ -710,7 +710,7 @@ const currentYear = new Date().getFullYear();
 		aria-label="Quick search and filters"
 		:inert="!quickSearchOpen || undefined"
 		:aria-hidden="!quickSearchOpen || undefined"
-		class="fixed inset-x-0 top-14 z-29 border-b border-ink/10 bg-surface/95 shadow-lift backdrop-blur-md transition-[opacity,translate] duration-200 ease-out-quart sm:top-16"
+		class="quick-search-panel fixed inset-x-0 top-14 z-29 border-b border-ink/10 bg-surface/95 shadow-lift backdrop-blur-md transition-[opacity,translate] duration-200 ease-out-quart sm:top-16"
 		:class="quickSearchOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'"
 	>
 		<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6 md:flex-nowrap md:py-2">
@@ -1151,6 +1151,27 @@ const currentYear = new Date().getFullYear();
 </template>
 
 <style>
+.app-header,
+.quick-search-panel {
+	padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+.app-header {
+	padding-top: env(safe-area-inset-top, 0px);
+}
+
+.quick-search-panel {
+	margin-top: env(safe-area-inset-top, 0px);
+}
+
+@media (display-mode: standalone) {
+	/* Match the manifest theme even as content scrolls under the header. */
+	:root,
+	.app-header {
+		background-color: #271f38;
+	}
+}
+
 @media (max-width: 370px) {
 	header nav[aria-label="Main navigation"] a { padding-inline: 0.4rem; }
 }
