@@ -617,6 +617,7 @@ function revealFilterBar() {
 }
 
 
+const buildCommit = import.meta.env.BUILD_COMMIT;
 const currentYear = new Date().getFullYear();
 </script>
 
@@ -1164,6 +1165,14 @@ const currentYear = new Date().getFullYear();
 				Made by
 				<a href="https://jinn.me" class="font-medium text-cream underline decoration-accent underline-offset-4" target="_blank" rel="noopener">Jin</a>
 				· © 2024–{{ currentYear }}
+				<a
+					v-if="buildCommit"
+					:href="`https://github.com/jinnotgin/weekend-happenings-sg-frontend/commit/${buildCommit}`"
+					class="ml-2 font-mono text-xs text-cream/50 hover:text-cream hover:underline focus-visible:text-cream"
+					target="_blank"
+					rel="noopener"
+					:aria-label="`View version ${buildCommit.slice(0, 7)} on GitHub`"
+				>{{ buildCommit.slice(0, 7) }}</a>
 			</p>
 			<p>
 				Know an event we missed? Email
