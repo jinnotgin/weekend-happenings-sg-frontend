@@ -1167,11 +1167,11 @@ const currentYear = new Date().getFullYear();
 				· © 2024–{{ currentYear }}</span>
 				<a
 					v-if="buildCommit"
-					:href="`https://github.com/jinnotgin/weekend-happenings-sg-frontend/commit/${buildCommit}`"
+					href="https://github.com/jinnotgin/weekend-happenings-sg-frontend"
 					class="shrink-0 font-mono text-xs text-cream/50 hover:text-cream hover:underline focus-visible:text-cream"
 					target="_blank"
 					rel="noopener"
-					:aria-label="`View version ${buildCommit.slice(0, 7)} on GitHub`"
+					:aria-label="`View project on GitHub (version ${buildCommit.slice(0, 7)})`"
 				>{{ buildCommit.slice(0, 7) }}</a>
 			</p>
 			<p>
