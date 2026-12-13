@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { eventDateRange, savedGroup, singaporeDate } from "../utils/discovery.js";
 
 export const SAVED_EVENTS_STORAGE_KEY = "nowinsg:savedEvents:v1";
 
@@ -15,7 +16,7 @@ const snapshot = (event) => ({
 	link: text(event.link),
 	links: { kind: text(event.links?.kind), tickets: text(event.links?.tickets) },
 	category: (Array.isArray(event.category) ? event.category : []).filter((value) => typeof value === "string"),
-	daterange: Array.isArray(event.daterange) ? event.daterange.slice(0, 2).map(text) : null,
+	daterange: Array.isArray(event.daterange) ? event.daterange.slice(0, 2).map(text) : eventDateRange(event.daterange),
 	locations: (Array.isArray(event.locations) ? event.locations : [])
 		.filter((location) => location && typeof location === "object")
 		.map((location) => ({
@@ -101,6 +102,7 @@ const normalizeEntries = (entries, context) => sanitizeEntries(entries).map((ent
 export const useSavedEventsStore = defineStore("savedEvents", {
 	state: () => ({
 		// Each entry holds an ID, a content snapshot, and its original save time.
+		today: singaporeDate(),
 		items: readFromStorage() || [],
 	}),
 	getters: {
@@ -114,7 +116,8 @@ export const useSavedEventsStore = defineStore("savedEvents", {
 	actions: {
 		refreshFromStorage() {
 			const context = contextFor(this);
-			let entries = normalizeEntries(readFromStorage() ?? this.items, context);
+			const stored = readFromStorage();
+			let entries = stored ?? this.items;
 			// Failed writes remain usable locally and are replayed over the next
 			// readable snapshot rather than silently discarded by reconciliation.
 			for (const edit of context.pending) {
@@ -122,7 +125,11 @@ export const useSavedEventsStore = defineStore("savedEvents", {
 				entries = entries.filter((entry) => entry.id !== id);
 				if (edit.type === "save") entries.push({ ...edit.entry, id });
 			}
-			this.items = normalizeEntries(entries, context);
+			// Apply feed updates before expiry so an extended event stays saved.
+			const updated = normalizeEntries(entries, context);
+			this.today = singaporeDate();
+			this.items = updated.filter(({ event }) => savedGroup(event, this.today) !== null);
+			if (stored && this.items.length !== updated.length) this.persist();
 		},
 		persist() {
 			if (writeToStorage(this.items)) contextFor(this).pending = [];
@@ -131,7 +138,7 @@ export const useSavedEventsStore = defineStore("savedEvents", {
 			this.refreshFromStorage();
 			const context = contextFor(this);
 			const id = eventId(event?.id);
-			if (!id || !event.title || this.isSaved(id)) return;
+			if (!id || !event.title || this.isSaved(id) || !savedGroup(context.latest.get(id) ?? event, this.today)) return;
 			const entry = { id, event: snapshot(event), savedAt: new Date().toISOString() };
 			context.pending.push({ type: "save", id, entry });
 			this.items = [...this.items, entry];

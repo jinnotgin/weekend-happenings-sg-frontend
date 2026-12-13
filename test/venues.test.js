@@ -442,7 +442,22 @@ test('save button exposes short labels and disables saving without an event ID',
   assert.match(missing, /Save unavailable/);
 });
 
-test('saved list is independent of Explore filters and separates past events', async () => {
+test('saved events expire at Singapore midnight after applying feed updates', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-13T15:59:59Z') });
+  const saved = useSavedEventsStore();
+  saved.save({ ...fixture('single'), daterange: ['2026-12-13', '2026-12-13'] });
+  saved.save({ ...fixture('multi'), daterange: ['01 Dec 2026', '13 Dec 2026'] });
+  saved.save({ ...fixture('extended'), daterange: ['01 Dec 2026', '13 Dec 2026'] });
+  saved.save({ ...fixture('unknown'), daterange: null });
+  saved.save(fixture('missing'));
+  assert.equal(saved.count, 5);
+  t.mock.timers.tick(1000);
+  saved.refreshSnapshots([fixture('extended')]);
+  assert.equal(saved.count, 3);
+  assert.deepEqual(savedIds(), ['extended', 'missing', 'unknown']);
+});
+
+test('saved list is independent of Explore filters and excludes past events', async () => {
   const events = useEventsStore();
   const saved = useSavedEventsStore();
   const past = { ...fixture('e_past', 'Past exhibition'), category: ['Arts'], daterange: ['01 Jan 2001', '02 Jan 2001'] };
@@ -453,14 +468,12 @@ test('saved list is independent of Explore filters and separates past events', a
   events.fetchEventsStatus = 'success';
   const anyTime = await renderHome('anywhere', '/saved', 'anyTime');
   assert.match(anyTime, /data-event-card/);
-  assert.match(anyTime, /Past exhibition/);
+  assert.doesNotMatch(anyTime, /Past exhibition|Past events/);
   assert.match(anyTime, /Current exhibition/);
-  assert.match(anyTime, /Not in the current listings/);
+
   assert.doesNotMatch(anyTime, /Your list/);
-  assert.ok(anyTime.indexOf('Current exhibition') < anyTime.indexOf('Past exhibition'));
-  assert.match(anyTime, /Past events/);
   const narrowed = await renderHome('East', '/saved', 'today', ['Music'], { search: 'no matches' });
-  assert.match(narrowed, /Past exhibition/);
+  assert.doesNotMatch(narrowed, /Past exhibition/);
   assert.match(narrowed, /Current exhibition/);
 });
 

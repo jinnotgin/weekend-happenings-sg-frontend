@@ -70,13 +70,27 @@ function scrollHomeToTop() {
 
 const events = useEventsStore();
 const savedEvents = useSavedEventsStore();
+let expiryTimer;
+function scheduleExpiry() {
+	const now = new Date();
+	// Singapore midnight is 16:00 UTC on the preceding calendar day.
+	const midnight = new Date(now);
+	midnight.setUTCHours(16, 0, 0, 0);
+	if (midnight <= now) midnight.setUTCDate(midnight.getUTCDate() + 1);
+	expiryTimer = setTimeout(() => {
+		savedEvents.refreshFromStorage();
+		scheduleExpiry();
+	}, midnight - now);
+}
+onMounted(scheduleExpiry);
+onBeforeUnmount(() => clearTimeout(expiryTimer));
 const handleSavedStorage = (event) => savedEvents.handleStorageChange(event);
 onMounted(() => window.addEventListener("storage", handleSavedStorage));
 onBeforeUnmount(() => window.removeEventListener("storage", handleSavedStorage));
 onMounted(() => {
 	if (events.fetchEventsStatus === "idle" || events.fetchEventsStatus === "error") {
 		events.fetchEvents().catch(() => {
-			/* The feed exposes the failure and retry state. */
+			savedEvents.refreshFromStorage();
 		});
 	}
 });
@@ -947,7 +961,7 @@ const currentYear = new Date().getFullYear();
 					Your <span class="headline-accent">shortlist</span>
 				</h1>
 				<p class="mt-4 hidden max-w-[40%] text-[15px] leading-relaxed text-ink-2 lg:block">
-					Past events drop to the bottom so you can look back on them.
+					Events leave your shortlist after their last day in Singapore.
 				</p>
 			</template>
 		</div>

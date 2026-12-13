@@ -101,16 +101,16 @@ test("savedGroup and compareSavedEvents group cleanly without floating 1970 ongo
 	const sentinelUntil = { title: "Until Jan Event", daterange: ["01 Jan 1970", "03 Jan 2027"] };
 	const tbd = { title: "TBD", daterange: null };
 
-	assert.equal(savedGroup(past, today), "Past events");
+	assert.equal(savedGroup(past, today), null);
 	assert.equal(savedGroup(sentinelUntil, today), "Upcoming");
 	assert.equal(savedGroup(tbd, today), "Dates to confirm");
 
-	const ordered = [past, tbd, sentinelUntil, ongoingEarlyStart].sort((a, b) =>
+	const ordered = [tbd, sentinelUntil, ongoingEarlyStart].sort((a, b) =>
 		compareSavedEvents(a, b, today)
 	);
 	assert.deepEqual(
 		ordered.map((item) => item.title),
-		["Weekend Fair", "Until Jan Event", "TBD", "Past"]
+		["Weekend Fair", "Until Jan Event", "TBD"]
 	);
 });
 

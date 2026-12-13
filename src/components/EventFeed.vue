@@ -63,7 +63,6 @@ function venueLabel(event) {
 						data-event-card
 						:data-event-index="index"
 						class="listing flex scroll-mt-20 items-center gap-1"
-						:class="{ 'opacity-75': group.label === 'Past events' }"
 					>
 						<button
 							type="button"

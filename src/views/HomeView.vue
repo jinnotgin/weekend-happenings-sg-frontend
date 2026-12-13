@@ -159,6 +159,7 @@ const filteredEvents = computed((previous) => {
 		candidates = savedEvents.list
 			.map(({ id, event }) => currentById.get(id) || { ...event, source: [], isSavedCopy: true })
 			.map((event) => ({ ...event, savedGroup: savedGroup(event, today) }))
+			.filter((event) => event.savedGroup)
 			.sort((a, b) => compareSavedEvents(a, b, today));
 	} else {
 		const terms = normalizeSearch(props.search).split(" ").filter(Boolean);
@@ -215,7 +216,7 @@ const filteredEvents = computed((previous) => {
 	}));
 });
 
-// Saved view is grouped (Upcoming / Dates to confirm / Past events); Explore is one group.
+// Saved view is grouped (Upcoming / Dates to confirm); Explore is one group.
 const eventGroups = computed(() => {
 	const groups = [];
 	for (const event of filteredEvents.value) {

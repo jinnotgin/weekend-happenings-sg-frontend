@@ -39,7 +39,7 @@ Venue metadata loads in the background with a 15-second timeout covering the res
 
 Each listing and detail sheet has a star for saving the event. It saves the event's stable `id`, independently of its venues. The control uses “Save” / “Saved”; events without an ID remain browsable with saving disabled. The title and primary action open the chosen destination. On enriched listings, swipe left or right on the photo inside the sheet or use the arrow buttons. Tap the photo for the full gallery with captions and source credits. Legacy listings retain their original image link. Separate ticket, venue and social actions appear when available.
 
-Saved opens `/saved`, a dedicated shortlist of your saved picks independent of Explore filters. Events are grouped into **Upcoming**, **Dates to confirm**, and **Past events**. Existing `?venue=<id>` links still filter by venue on Explore.
+Saved opens `/saved`, a dedicated shortlist of your saved picks independent of Explore filters. Events are grouped into **Upcoming** and **Dates to confirm**. Events are automatically removed after their final day in Singapore. Existing `?venue=<id>` links still filter by venue on Explore.
 
 Saved entries live in `localStorage` under `nowinsg:savedEvents:v1`. Each entry includes its original save time and a snapshot of event details. A successful feed refresh updates snapshots by event ID. Missing events remain readable in Saved with a saved-copy notice; a failed refresh keeps those copies available and offers Retry.
 
@@ -64,4 +64,4 @@ Explore searches event titles, descriptions, categories, venues, regions, and MR
 
 The Area picker accepts a regional filter, one-tap "Near me" geolocation (10 km radius), or a map pin + radius (`1`–`10` km) via venue/MRT autocomplete or tapping the map. Radius filtering uses the feed's approximate venue coordinates; listings without coordinates still appear in region or island-wide results. The map loads OpenStreetMap tiles only when opened, and “Near me” requests browser location only when selected. If usage grows, review the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) and move to a suitable tile provider as needed. If tiles cannot load, the picker shows event locations and the bundled public-domain [Natural Earth](https://www.naturalearthdata.com/) coastline.
 
-Saved is independent of the Explore filters and keeps the existing browser-local storage. Saved items are grouped into upcoming, dates to confirm, and past events.
+Saved is independent of the Explore filters and keeps the existing browser-local storage. Saved items are grouped into upcoming and dates to confirm.

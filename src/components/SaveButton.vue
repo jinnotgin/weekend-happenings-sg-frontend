@@ -2,11 +2,15 @@
 import { computed } from "vue";
 import VueFeather from "vue-feather";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
+import { savedGroup } from "@/utils/discovery.js";
 
 const props = defineProps({ compact: Boolean, event: { type: Object, required: true } });
 const savedEvents = useSavedEventsStore();
 const isSaved = computed(() => savedEvents.isSaved(props.event.id));
-const canSave = computed(() => typeof props.event.id === "string" && Boolean(props.event.id.trim()));
+const canSave = computed(() =>
+	typeof props.event.id === "string" && Boolean(props.event.id.trim()) &&
+	savedGroup(props.event, savedEvents.today) !== null
+);
 const label = computed(() => canSave.value ? (isSaved.value ? "Saved" : "Save") : "Save unavailable");
 const handleClick = (event) => {
 	event.stopPropagation();

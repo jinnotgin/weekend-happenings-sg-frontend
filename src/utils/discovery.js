@@ -17,7 +17,6 @@ const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const SAVED_GROUP_ORDER = {
 	Upcoming: 0,
 	"Dates to confirm": 1,
-	"Past events": 2,
 };
 
 export function singaporeDate(now = new Date()) {
@@ -161,7 +160,7 @@ export function mapPlaces(events) {
 export function savedGroup(event, today = singaporeDate()) {
 	const range = eventDateRange(event?.daterange);
 	if (!range) return "Dates to confirm";
-	return range[1] < today ? "Past events" : "Upcoming";
+	return range[1] < today ? null : "Upcoming";
 }
 
 export function compareSavedEvents(a, b, today = singaporeDate()) {
@@ -173,12 +172,7 @@ export function compareSavedEvents(a, b, today = singaporeDate()) {
 	const rangeA = eventDateRange(a.daterange);
 	const rangeB = eventDateRange(b.daterange);
 
-	if (groupA === "Past events") {
-		const endDifference = (rangeB?.[1] || "").localeCompare(rangeA?.[1] || "");
-		if (endDifference !== 0) return endDifference;
-		const startDifference = (rangeB?.[0] || "").localeCompare(rangeA?.[0] || "");
-		if (startDifference !== 0) return startDifference;
-	} else if (groupA === "Upcoming") {
+	if (groupA === "Upcoming") {
 		const effectiveStartA = rangeA ? (isSentinelStartDate(rangeA[0]) ? today : rangeA[0]) : "";
 		const effectiveStartB = rangeB ? (isSentinelStartDate(rangeB[0]) ? today : rangeB[0]) : "";
 		const startDifference = effectiveStartA.localeCompare(effectiveStartB);
