@@ -802,6 +802,7 @@ const currentYear = new Date().getFullYear();
 								aria-hidden="true"
 							/>
 							<span class="max-w-36 truncate">{{ whenTriggerLabel }}</span>
+							<VueFeather type="chevron-down" class="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" />
 						</button>
 					</template>
 					<template #popper="{ hide }">
@@ -847,6 +848,7 @@ const currentYear = new Date().getFullYear();
 						aria-hidden="true"
 					/>
 					<span class="max-w-36 truncate">{{ areaTriggerLabel }}</span>
+					<VueFeather type="chevron-down" class="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" />
 				</button>
 
 				<VDropdown
@@ -874,6 +876,7 @@ const currentYear = new Date().getFullYear();
 								aria-hidden="true"
 							/>
 							<span class="max-w-36 truncate">{{ typeTriggerLabel }}</span>
+							<VueFeather type="chevron-down" class="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" />
 						</button>
 					</template>
 					<template #popper="{ hide }">
@@ -980,7 +983,7 @@ const currentYear = new Date().getFullYear();
 				</button>
 			</div>
 
-			<div class="grid grid-cols-[1.15fr_1.15fr_1fr] border-t border-line pt-1.5 md:flex md:border-l md:border-t-0 md:pl-1.5 md:pt-0">
+			<div class="grid grid-cols-[1.15fr_1.15fr_1fr] gap-1.5 border-t border-line pt-1.5 md:flex md:border-l md:border-t-0 md:pl-1.5 md:pt-0">
 				<!-- When -->
 				<VDropdown :distance="10" :overflow-padding="12" placement="bottom-start" class="min-w-0" :flip="false" @show="revealFilterBar" @apply-show="revealFilterBar">
 					<template #default="{ shown }">
@@ -991,7 +994,7 @@ const currentYear = new Date().getFullYear();
 							aria-label="Choose dates"
 							:aria-expanded="shown"
 						>
-							<span class="filter-seg-label"><VueFeather type="calendar" class="h-3 w-3" aria-hidden="true" />When</span>
+							<span class="filter-seg-label"><VueFeather type="calendar" class="h-3 w-3" aria-hidden="true" />When<VueFeather type="chevron-down" class="ml-auto h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" /></span>
 							<span class="filter-seg-value">{{ whenTriggerLabel }}</span>
 						</button>
 					</template>
@@ -1013,7 +1016,7 @@ const currentYear = new Date().getFullYear();
 				<button
 					v-if="activeVenueId"
 					type="button"
-					class="filter-seg is-set"
+					class="filter-seg filter-area is-set"
 					:aria-label="`Showing events at ${activeVenueName}. Clear venue filter`"
 					@click="clearVenueFilter"
 				>
@@ -1023,13 +1026,13 @@ const currentYear = new Date().getFullYear();
 				<button
 					v-else
 					type="button"
-					class="filter-seg"
-					:class="{ 'is-set': activeLocation !== 'anywhere' }"
+					class="filter-seg filter-area"
+					:class="{ 'is-open': showAreaPicker, 'is-set': activeLocation !== 'anywhere' }"
 					aria-label="Choose area or map radius"
 					aria-haspopup="dialog"
 					@click="openAreaPicker"
 				>
-					<span class="filter-seg-label"><VueFeather type="map-pin" class="h-3 w-3" aria-hidden="true" />Where</span>
+					<span class="filter-seg-label"><VueFeather type="map-pin" class="h-3 w-3" aria-hidden="true" />Where<VueFeather type="chevron-down" class="ml-auto h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" /></span>
 					<span class="filter-seg-value">{{ areaTriggerLabel }}</span>
 				</button>
 
@@ -1043,7 +1046,7 @@ const currentYear = new Date().getFullYear();
 							aria-label="Filter by categories"
 							:aria-expanded="shown"
 						>
-							<span class="filter-seg-label"><VueFeather type="grid" class="h-3 w-3" aria-hidden="true" />Type</span>
+							<span class="filter-seg-label"><VueFeather type="grid" class="h-3 w-3" aria-hidden="true" />Type<VueFeather type="chevron-down" class="ml-auto h-3.5 w-3.5 shrink-0 text-ink" aria-hidden="true" /></span>
 							<span class="filter-seg-value">{{ typeTriggerLabel }}</span>
 						</button>
 					</template>
@@ -1241,10 +1244,12 @@ const currentYear = new Date().getFullYear();
 
 /* Filter-bar segments: small label over the current value */
 .filter-seg {
+	background-color: oklch(var(--sunken));
+	border: 1px solid oklch(var(--line));
 	display: flex;
 	width: 100%;
 	min-width: 0;
-	height: 3.25rem;
+	height: 3.5rem;
 	flex-direction: column;
 	justify-content: center;
 	gap: 0.125rem;
@@ -1255,17 +1260,46 @@ const currentYear = new Date().getFullYear();
 }
 @media (min-width: 768px) {
 	.filter-seg {
-		height: 3.5rem;
 		width: auto;
 		min-width: 9.5rem;
 		max-width: 15rem;
-		border-radius: 9999px;
-		padding: 0 1.25rem;
+		border-radius: 0.875rem;
+		padding: 0 0.875rem;
 	}
 }
 .filter-seg:hover,
 .filter-seg.is-open {
-	background-color: oklch(var(--sunken));
+	background-color: oklch(var(--accent-soft));
+	border-color: oklch(var(--accent) / 0.5);
+}
+@media (max-width: 767px) {
+	.filter-seg {
+		border: 0;
+		background-color: transparent;
+	}
+	.filter-seg.is-set,
+	.filter-seg.is-open {
+		background-color: oklch(var(--accent-soft));
+	}
+	/* Center the dividers in the gaps on either side of Where. */
+	.filter-area {
+		position: relative;
+	}
+	.filter-area::before,
+	.filter-area::after {
+		content: "";
+		position: absolute;
+		inset-block: 0.625rem;
+		width: 1px;
+		background-color: oklch(var(--line));
+		pointer-events: none;
+	}
+	.filter-area::before {
+		left: -0.1875rem;
+	}
+	.filter-area::after {
+		right: -0.1875rem;
+	}
 }
 .filter-seg-label {
 	display: flex;
@@ -1314,6 +1348,16 @@ const currentYear = new Date().getFullYear();
 	background-color: oklch(var(--surface));
 	box-shadow: inset 0 0 0 1px oklch(var(--line));
 	transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+@media (max-width: 480px) {
+	.quick-chip {
+		padding-inline: 0.5rem;
+		gap: 0.25rem;
+		font-size: 0.75rem;
+	}
+	.quick-chip > :first-child:not(span) {
+		display: none;
+	}
 }
 .quick-chip:hover,
 .quick-chip.is-open {
