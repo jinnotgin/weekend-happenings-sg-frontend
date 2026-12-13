@@ -10,7 +10,6 @@ import { listingDateLabel } from "@/utils/discovery.js";
 
 const props = defineProps({
 	groups: { type: Array, required: true },
-	settling: Boolean,
 	updated: Boolean,
 });
 
@@ -51,7 +50,7 @@ function venueLabel(event) {
 
 <template>
 	<div class="min-w-0">
-		<div class="min-w-0 space-y-6 transition-opacity" :class="{ 'opacity-45': settling }" :aria-busy="settling || undefined">
+		<div class="min-w-0 space-y-6">
 			<section v-for="group in groups" :key="group.label || 'all'" :aria-label="group.label || undefined">
 				<h2 v-if="group.label" class="mb-2 text-xl font-semibold text-ink">
 					{{ group.label }}

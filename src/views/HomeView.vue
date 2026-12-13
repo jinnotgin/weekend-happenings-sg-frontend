@@ -126,14 +126,29 @@ const activeDates = computed(() =>
 	presetDateRange(props.activeTimeRange, { startDate: props.startDate, endDate: props.endDate })
 );
 const rangeLabel = computed(() => formatRangeLabel(activeDates.value));
-// Short settle after a filter change (events.triggerFakeLoading), shown in place, not as a full reload.
-const isFilterSettling = computed(() => !isSavedFilterActive.value && events.isFilterLoading);
+// Keep text search instant. Batch changes from the same action (e.g. Reset).
+watch(
+	[
+		() => props.activeTimeRange,
+		() => props.startDate,
+		() => props.endDate,
+		() => props.activeCategories.join("|"),
+		() => props.activeLocation,
+		() => props.areaSelection,
+		() => route.query.venue,
+	],
+	() => {
+		if (!isSavedFilterActive.value) events.triggerFakeLoading();
+	}
+);
 
 const searchableEvents = computed(() =>
 	events.items.map((event) => ({ event, text: searchIndex(event) }))
 );
 
-const filteredEvents = computed(() => {
+const filteredEvents = computed((previous) => {
+	// Keep the header count and photos in sync with the visible results.
+	if (!isSavedFilterActive.value && events.isFilterLoading && previous) return previous;
 	const today = singaporeDate();
 	let candidates;
 
@@ -264,21 +279,18 @@ async function retryFetchEvents() {
 
 <template>
 	<div class="flex flex-col gap-3 sm:gap-5">
-		<!-- First load of the events feed: the roundel's dot rides its line -->
+		<!-- Initial load and filter changes: the roundel's dot rides its line -->
 		<div
 			v-if="
 				!isSavedFilterActive &&
-				(events.fetchEventsStatus === 'idle' || events.fetchEventsStatus === 'fetching')
+				(events.displayEventsStatus === 'idle' || events.displayEventsStatus === 'fetching')
 			"
 			role="status"
 			aria-busy="true"
 			class="flex flex-col items-center gap-4 py-20 text-center sm:py-28"
 		>
 			<RoundelMark motion="ride" class="h-16 w-16" />
-			<div>
-				<p class="font-display text-lg font-bold text-ink">Rounding up what's on</p>
-				<p class="mt-1 text-sm text-ink-2">Gigs, markets, shows and festivals…</p>
-			</div>
+			<p class="font-display text-lg font-bold text-ink">Loading events…</p>
 		</div>
 
 		<div
@@ -347,13 +359,6 @@ async function retryFetchEvents() {
 					<span class="font-semibold text-ink">{{ rangeLabel }}</span>
 					<span aria-hidden="true">&nbsp;·&nbsp;</span>
 					<span>{{ filteredEvents.length }} {{ filteredEvents.length === 1 ? "event" : "events" }}</span>
-					<!-- Filter change: the mark draws itself beside the count while cards settle -->
-					<RoundelMark
-						v-if="isFilterSettling"
-						motion="draw"
-						class="ml-2 h-[18px] w-[18px]"
-					/>
-					<span v-if="isFilterSettling" class="sr-only">Updating results</span>
 				</p>
 				<p class="text-xs text-ink-3">Summarised by AI, so details may be inaccurate.<span class="hidden sm:inline"> Check before heading out.</span></p>
 			</div>
@@ -430,7 +435,6 @@ async function retryFetchEvents() {
 			<EventFeed
 				v-if="filteredEvents.length"
 				:groups="eventGroups"
-				:settling="isFilterSettling"
 				:updated="events.fetchEventsStatus === 'success'"
 			/>
 

@@ -160,11 +160,17 @@ const typeTriggerLabel = computed(() => {
 	if (activeCategories.value.length === 1) return activeCategories.value[0];
 	return `${activeCategories.value.length} types`;
 });
-function toggleCategory(category) {
-	if (activeCategories.value.includes(category)) {
-		activeCategories.value = activeCategories.value.filter((item) => item !== category);
-	} else {
-		activeCategories.value = [...activeCategories.value, category];
+const draftCategories = ref([]);
+function toggleDraftCategory(category) {
+	const draft = draftCategories.value;
+	draftCategories.value = draft.includes(category)
+		? draft.filter((item) => item !== category)
+		: [...draft, category];
+}
+function applyCategories() {
+	const draft = draftCategories.value;
+	if (draft.length !== activeCategories.value.length || draft.some((item) => !activeCategories.value.includes(item))) {
+		activeCategories.value = draft;
 	}
 }
 
@@ -849,7 +855,7 @@ const currentYear = new Date().getFullYear();
 					placement="bottom-end"
 					strategy="fixed"
 					:flip="false"
-					@show="quickTypeOpen = true"
+					@show="draftCategories = activeCategories; quickTypeOpen = true"
 					@hide="quickTypeOpen = false"
 				>
 					<template #default="{ shown }">
@@ -873,12 +879,12 @@ const currentYear = new Date().getFullYear();
 					<template #popper="{ hide }">
 						<CategoryFilterMenu
 							:category-options="categoryOptions"
-							:active-categories="activeCategories"
+							:active-categories="draftCategories"
 							:category-counts="categoryCounts"
 							:active-time-range-phrase="heroPhrases[activeTimeRange]"
-							@toggle="toggleCategory"
-							@clear="activeCategories = []"
-							@close="hide()"
+							@toggle="toggleDraftCategory"
+							@clear="draftCategories = []"
+							@apply="applyCategories(); hide()"
 						/>
 					</template>
 				</VDropdown>
@@ -1028,7 +1034,7 @@ const currentYear = new Date().getFullYear();
 				</button>
 
 				<!-- Type -->
-				<VDropdown :distance="10" :overflow-padding="12" placement="bottom-end" class="min-w-0" :flip="false" @show="revealFilterBar" @apply-show="revealFilterBar">
+				<VDropdown :distance="10" :overflow-padding="12" placement="bottom-end" class="min-w-0" :flip="false" @show="draftCategories = activeCategories; revealFilterBar()" @apply-show="revealFilterBar">
 					<template #default="{ shown }">
 						<button
 							type="button"
@@ -1044,12 +1050,12 @@ const currentYear = new Date().getFullYear();
 					<template #popper="{ hide }">
 						<CategoryFilterMenu
 							:category-options="categoryOptions"
-							:active-categories="activeCategories"
+							:active-categories="draftCategories"
 							:category-counts="categoryCounts"
 							:active-time-range-phrase="heroPhrases[activeTimeRange]"
-							@toggle="toggleCategory"
-							@clear="activeCategories = []"
-							@close="hide()"
+							@toggle="toggleDraftCategory"
+							@clear="draftCategories = []"
+							@apply="applyCategories(); hide()"
 						/>
 					</template>
 				</VDropdown>
@@ -1067,7 +1073,7 @@ const currentYear = new Date().getFullYear();
 				type="button"
 				class="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface pl-2.5 pr-2 text-[13px] font-medium text-ink ring-1 ring-line hover:ring-ink/30"
 				:aria-label="`Remove category ${category}`"
-				@click="toggleCategory(category)"
+				@click="activeCategories = activeCategories.filter((item) => item !== category)"
 			>
 				<VueFeather :type="categoryMeta(category).icon" class="h-3.5 w-3.5" :style="categoryIconStyle(category)" aria-hidden="true" />{{ category }}
 				<VueFeather type="x" class="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />

@@ -9,7 +9,7 @@ defineProps({
 	activeTimeRangePhrase: { type: String, default: "" },
 });
 
-const emit = defineEmits(["toggle", "clear", "close"]);
+const emit = defineEmits(["toggle", "clear", "apply"]);
 </script>
 
 <template>
@@ -47,9 +47,9 @@ const emit = defineEmits(["toggle", "clear", "close"]);
 		<button
 			type="button"
 			class="mt-2.5 flex h-10 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-surface hover:bg-night"
-			@click="emit('close')"
+			@click="emit('apply')"
 		>
-			Done
+			Apply filters
 		</button>
 	</div>
 </template>

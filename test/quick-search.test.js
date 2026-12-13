@@ -238,6 +238,7 @@ test("DateFilterMenu and CategoryFilterMenu render custom date 16px inputs and c
 	const categoryHtml = await renderToString(categoryApp);
 	assert.match(categoryHtml, /aria-pressed="true"/);
 	assert.match(categoryHtml, /Clear/);
+	assert.match(categoryHtml, /Apply filters/);
 	assert.match(categoryHtml, />2</);
 	assert.match(categoryHtml, /Counts are for this weekend\./);
 });
@@ -248,4 +249,21 @@ test("AreaPicker place search input uses 16px mobile font size and enterkeyhint 
 	assert.ok(inputMatch, "expected #map-place-search in AreaPicker.vue");
 	assert.match(inputMatch[0], /enterkeyhint="search"/);
 	assert.match(inputMatch[0], /\btext-base\b/);
+});
+
+test("Explore shows the same loading message on startup and while applying filters", async () => {
+	const { default: HomeView } = await server.ssrLoadModule("/src/views/HomeView.vue");
+	const router = createRouter({
+		history: createMemoryHistory(),
+		routes: [{ path: "/", component: HomeView }],
+	});
+	await router.push("/");
+	const events = useEventsStore(pinia);
+	const render = () => renderToString(createSSRApp(HomeView).use(pinia).use(router));
+	assert.match(await render(), /Loading events…/);
+	events.fetchEventsStatus = "success";
+	events.isFilterLoading = true;
+	assert.match(await render(), /Loading events…/);
+	events.isFilterLoading = false;
+	assert.doesNotMatch(await render(), /Loading events…/);
 });
