@@ -1161,14 +1161,14 @@ const currentYear = new Date().getFullYear();
 
 	<footer class="bg-night text-cream/75">
 		<div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pb-24 pt-10 text-sm sm:flex-row sm:pb-10 sm:items-center sm:justify-between sm:px-6">
-			<p>
-				Made by
+			<p class="flex items-center justify-between gap-3">
+				<span>Made by
 				<a href="https://jinn.me" class="font-medium text-cream underline decoration-accent underline-offset-4" target="_blank" rel="noopener">Jin</a>
-				· © 2024–{{ currentYear }}
+				· © 2024–{{ currentYear }}</span>
 				<a
 					v-if="buildCommit"
 					:href="`https://github.com/jinnotgin/weekend-happenings-sg-frontend/commit/${buildCommit}`"
-					class="ml-2 font-mono text-xs text-cream/50 hover:text-cream hover:underline focus-visible:text-cream"
+					class="shrink-0 font-mono text-xs text-cream/50 hover:text-cream hover:underline focus-visible:text-cream"
 					target="_blank"
 					rel="noopener"
 					:aria-label="`View version ${buildCommit.slice(0, 7)} on GitHub`"
