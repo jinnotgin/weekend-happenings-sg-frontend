@@ -232,7 +232,7 @@ function venueLabel(event) {
 		display: flex;
 		align-items: center;
 		gap: 5px;
-		padding: 22px 10px 21px;
+		padding: 22px 10px 9px;
 		background: linear-gradient(transparent, #211932eb 45%);
 		color: white;
 		font-size: 13px;
