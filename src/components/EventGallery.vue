@@ -11,6 +11,10 @@ const failed = ref(new Set());
 const images = computed(() => (props.event.images || []).filter((pic) => !failed.value.has(pic.large)));
 const current = computed(() => images.value[index.value]);
 const multiple = computed(() => images.value.length > 1);
+const availableSteps = computed(() => [-1, 1].filter(step => {
+	const target = index.value + step;
+	return target >= 0 && target < images.value.length;
+}));
 function coverAt(position) {
 	const pic = images.value[position];
 	if (position === 0 && (!pic || pic === props.event.images?.[0]) && !failed.value.has(props.event.thumbnail)) {
@@ -80,7 +84,7 @@ async function expand() {
 					:fetchpriority="active ? 'auto' : 'low'"
 					decoding="async"
 					@error="broken"
-					class="h-full w-full object-cover motion-safe:transition-transform duration-700 ease-out-quart pointer-fine:hover:scale-[1.04]"
+					class="h-full w-full object-cover"
 				/>
 			</PhotoStrip>
 			<span
@@ -97,6 +101,19 @@ async function expand() {
 			</span>
 		</component>
 		<slot v-else />
+		<template v-if="multiple">
+			<button
+				v-for="step in availableSteps"
+				:key="step"
+				type="button"
+				:aria-label="step < 0 ? 'Previous photo' : 'Next photo'"
+				class="absolute top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 md:grid"
+				:class="step < 0 ? 'left-3' : 'right-3'"
+				@click="move(step)"
+			>
+				<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
+			</button>
+		</template>
 		<span v-if="multiple" class="sr-only" aria-live="polite">Photo {{ index + 1 }} of {{ images.length }}</span>
 	</div>
 	<Teleport to="body">
@@ -131,20 +148,20 @@ async function expand() {
 					</PhotoStrip>
 				</div>
 				<div class="mx-auto w-full max-w-2xl text-center text-sm">
-					<div class="flex items-center justify-center gap-2">
+					<div class="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
 						<template v-if="multiple">
 							<button
-								v-for="step in [-1, 1]"
+								v-for="step in availableSteps"
 								:key="step"
 								:aria-label="step < 0 ? 'Previous photo' : 'Next photo'"
 								class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/15"
-								:class="step < 0 ? 'order-first' : 'order-last'"
+								:class="step < 0 ? 'col-start-1 row-start-1' : 'col-start-3 row-start-1'"
 								@click="move(step)"
 							>
 								<VueFeather :type="step < 0 ? 'chevron-left' : 'chevron-right'" aria-hidden="true" />
 							</button>
 						</template>
-						<p class="flex-1" aria-live="polite">{{ index + 1 }} / {{ images.length }}</p>
+						<p class="col-start-2 row-start-1" aria-live="polite">{{ index + 1 }} / {{ images.length }}</p>
 					</div>
 					<a
 						v-if="current.source"

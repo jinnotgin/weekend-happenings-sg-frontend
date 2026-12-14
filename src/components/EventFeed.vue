@@ -240,8 +240,8 @@ function venueLabel(event) {
 		opacity: 0;
 		transition: opacity 180ms ease;
 	}
-	.listing:is(:hover, :focus-within) .venue { opacity: 1; }
-	.listing:is(:hover, :focus-within) { transform: translateY(-4px) rotate(-0.6deg); }
+	.listing:is(:hover, :has(:focus-visible)) .venue { opacity: 1; }
+	.listing:is(:hover, :has(:focus-visible)) { transform: translateY(-4px) rotate(-0.6deg); }
 }
 .sheet {
 	position: fixed;

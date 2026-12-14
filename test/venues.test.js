@@ -586,7 +586,10 @@ test('event gallery loads only the responsive cover and shows organiser, tickets
   assert.match(html, /small.webp 480w, https:\/\/data.example\/latest\/cover.webp 960w/);
   assert.match(html, /Lanterns by the river/);
   assert.match(html, /Photo 1 of 2/);
-  assert.doesNotMatch(html, /Previous photo|Next photo/);
+  assert.doesNotMatch(html, /aria-label="Previous photo"/);
+  assert.match(html, /aria-label="Next photo"/);
+  const single = await renderDetail({...event, images: event.images.slice(0, 1)});
+  assert.doesNotMatch(single, /Previous photo|Next photo/);
   assert.doesNotMatch(html, /full.webp|second.webp/);
   assert.match(html, /Organiser’s Instagram/);
   assert.match(html, /Get tickets/);

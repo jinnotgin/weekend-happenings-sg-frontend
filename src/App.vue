@@ -1267,8 +1267,8 @@ const currentYear = new Date().getFullYear();
 
 /* Filter-bar segments: small label over the current value */
 .filter-seg {
-	background-color: oklch(var(--sunken));
-	border: 1px solid oklch(var(--line));
+	background-color: transparent;
+	border: 0;
 	display: flex;
 	width: 100%;
 	min-width: 0;
@@ -1291,38 +1291,28 @@ const currentYear = new Date().getFullYear();
 	}
 }
 .filter-seg:hover,
+.filter-seg.is-set,
 .filter-seg.is-open {
 	background-color: oklch(var(--accent-soft));
-	border-color: oklch(var(--accent) / 0.5);
 }
-@media (max-width: 767px) {
-	.filter-seg {
-		border: 0;
-		background-color: transparent;
-	}
-	.filter-seg.is-set,
-	.filter-seg.is-open {
-		background-color: oklch(var(--accent-soft));
-	}
-	/* Center the dividers in the gaps on either side of Where. */
-	.filter-area {
-		position: relative;
-	}
-	.filter-area::before,
-	.filter-area::after {
-		content: "";
-		position: absolute;
-		inset-block: 0.625rem;
-		width: 1px;
-		background-color: oklch(var(--line));
-		pointer-events: none;
-	}
-	.filter-area::before {
-		left: -0.1875rem;
-	}
-	.filter-area::after {
-		right: -0.1875rem;
-	}
+/* Center the dividers in the gaps on either side of Where. */
+.filter-area {
+	position: relative;
+}
+.filter-area::before,
+.filter-area::after {
+	content: "";
+	position: absolute;
+	inset-block: 0.625rem;
+	width: 1px;
+	background-color: oklch(var(--line));
+	pointer-events: none;
+}
+.filter-area::before {
+	left: -0.1875rem;
+}
+.filter-area::after {
+	right: -0.1875rem;
 }
 .filter-seg-label {
 	display: flex;

@@ -110,39 +110,37 @@ function shortPlace(name) {
 						<p v-for="(line, i) in hourLines" :key="i">{{ line }}</p>
 					</div>
 				</div>
-				<div class="flex items-start gap-2">
+				<div class="grid grid-cols-[auto_1fr] items-start gap-x-2">
 					<vue-feather type="map-pin" class="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-					<div class="min-w-0 flex-1">
-						<p v-if="!singlePlace" class="mb-1 font-semibold text-ink">{{ places.length }} locations</p>
-						<ul role="list" aria-label="Event locations">
-							<li v-for="(place, index) in places" :key="index" :class="{ 'border-b border-line py-3 last:border-0': !singlePlace }">
-								<component
-									:is="place.mapUrl ? 'a' : 'div'"
-									:href="place.mapUrl || undefined"
-									:target="place.mapUrl ? '_blank' : undefined"
-									:rel="place.mapUrl ? 'noopener' : undefined"
-									class="flex items-center gap-2"
-									:class="{ 'min-h-11': !singlePlace && place.mapUrl }"
-								>
-									<span class="min-w-0 flex-1">
-										<span class="block font-medium text-ink wrap-anywhere" :class="{ 'hover:text-accent-ink hover:underline': place.mapUrl }">
-											{{ place.name }}<span v-if="place.mapUrl" class="sr-only"> (open in maps)</span>
-										</span>
-										<span v-if="place.mrt" class="mt-1 flex flex-wrap items-center gap-1 text-xs">
-											<span
-												v-for="line in place.mrt.codes"
-												:key="line.code"
-												class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
-												:style="{ backgroundColor: line.colour }"
-											>{{ line.code }}</span>
-											<span class="wrap-anywhere">{{ place.mrt.name }}</span>
-										</span>
+					<p v-if="!singlePlace" class="mb-1 font-semibold text-ink">{{ places.length }} locations</p>
+					<ul role="list" aria-label="Event locations" class="min-w-0" :class="{ 'col-span-full': !singlePlace }">
+						<li v-for="(place, index) in places" :key="index" :class="{ 'border-b border-line py-3 last:border-0': !singlePlace }">
+							<component
+								:is="place.mapUrl ? 'a' : 'div'"
+								:href="place.mapUrl || undefined"
+								:target="place.mapUrl ? '_blank' : undefined"
+								:rel="place.mapUrl ? 'noopener' : undefined"
+								class="flex items-center gap-2"
+								:class="{ 'min-h-11': !singlePlace && place.mapUrl }"
+							>
+								<span class="min-w-0 flex-1">
+									<span class="block font-medium text-ink wrap-anywhere" :class="{ 'hover:text-accent-ink hover:underline': place.mapUrl }">
+										{{ place.name }}<span v-if="place.mapUrl" class="sr-only"> (open in maps)</span>
 									</span>
-									<VueFeather v-if="!singlePlace && place.mapUrl" type="navigation" class="size-4 shrink-0 text-night" aria-hidden="true" />
-								</component>
-							</li>
-						</ul>
-					</div>
+									<span v-if="place.mrt" class="mt-1 flex flex-wrap items-center gap-1 text-xs">
+										<span
+											v-for="line in place.mrt.codes"
+											:key="line.code"
+											class="rounded-[5px] px-1 py-px text-[10px] font-bold leading-4 tracking-wide text-surface"
+											:style="{ backgroundColor: line.colour }"
+										>{{ line.code }}</span>
+										<span class="wrap-anywhere">{{ place.mrt.name }}</span>
+									</span>
+								</span>
+								<VueFeather v-if="!singlePlace && place.mapUrl" type="navigation" class="size-4 shrink-0 text-night" aria-hidden="true" />
+							</component>
+						</li>
+					</ul>
 				</div>
 			</div>
 
