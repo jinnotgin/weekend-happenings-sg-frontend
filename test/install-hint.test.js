@@ -10,9 +10,8 @@ import {
 
 const iphone = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v}.0 Mobile/15E148 Safari/604.1`;
 
-test("guides iOS Safari via the share sheet, behind ••• from Safari 26", () => {
-	assert.equal(installHintPlatform({ userAgent: iphone(18) }), "ios");
-	assert.equal(installHintPlatform({ userAgent: iphone(26) }), "ios-menu");
+test("guides every iOS Safari version from the Share button", () => {
+	for (const version of [17, 18, 26, 27]) assert.equal(installHintPlatform({ userAgent: iphone(version) }), "ios");
 });
 
 test("treats touch Macs as iPad", () => {

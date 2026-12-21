@@ -4,7 +4,8 @@ export const INSTALL_HINT_STORAGE_KEY = "nowinsg:install-hint-dismissed";
  * Decides which "add to home screen" guidance fits this browser. Phones and tablets only:
  * desktop browsers never get the hint, even when they offer an install prompt.
  * Returns "prompt" (Android browser fired beforeinstallprompt), "ios" (Safari, share sheet),
- * "ios-menu" (iOS 26+ Safari, share sits behind the ••• button) or null.
+ * or null. iOS steps start from Share on every version: where Safari keeps that button
+ * moves between releases and tab layouts, but the Share sheet always has the option.
  */
 export function installHintPlatform({ userAgent = "", standalone = false, maxTouchPoints = 0, hasPrompt = false } = {}) {
 	if (standalone) return null;
@@ -15,9 +16,7 @@ export function installHintPlatform({ userAgent = "", standalone = false, maxTou
 	if (!isIOS) return null;
 	// Other iOS browsers bury the option in different places; only guide Safari.
 	if (!/Safari/.test(userAgent) || /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(userAgent)) return null;
-
-	const version = Number.parseInt(userAgent.match(/Version\/(\d+)\./)?.[1], 10);
-	return version >= 26 ? "ios-menu" : "ios";
+	return "ios";
 }
 
 export function isAndroid(userAgent = "") {

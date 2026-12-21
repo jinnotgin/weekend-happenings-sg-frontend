@@ -31,7 +31,7 @@ const storage = () => {
 	}
 };
 
-// Dev-only preview: ?installHint=ios|ios-menu|prompt forces a variant and ignores dismissal.
+// Dev-only preview: ?installHint=ios|prompt forces a variant and ignores dismissal.
 let forcedPlatform = null;
 
 function evaluate() {
@@ -150,10 +150,6 @@ onBeforeUnmount(() => {
 					<p v-if="message" class="text-ink-3">{{ message }}</p>
 					<p v-else class="flex flex-wrap items-center gap-x-1 text-ink-3">
 						<span>Tap</span>
-						<template v-if="platform === 'ios-menu'">
-							<span class="hint-key" role="img" aria-label="More"><VueFeather type="more-horizontal" aria-hidden="true" /></span>
-							<span class="text-ink-3/70" aria-hidden="true">›</span>
-						</template>
 						<span class="hint-key" role="img" aria-label="Share"><VueFeather type="share" aria-hidden="true" /></span>
 						<span class="text-ink-3/70" aria-hidden="true">›</span>
 						<span class="whitespace-nowrap font-medium text-ink">Add to Home Screen</span>
