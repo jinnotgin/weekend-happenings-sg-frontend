@@ -11,6 +11,7 @@ import AreaPicker from "@/components/AreaPicker.vue";
 import HeroStack from "@/components/HeroStack.vue";
 import DateFilterMenu from "@/components/DateFilterMenu.vue";
 import CategoryFilterMenu from "@/components/CategoryFilterMenu.vue";
+import InstallHint from "@/components/InstallHint.vue";
 import {
 	computeQuickCloseScrollTop,
 	computeQuickFilterScrollTop,
@@ -628,6 +629,8 @@ const currentYear = new Date().getFullYear();
 	>
 		Skip to events
 	</a>
+
+	<InstallHint :raised="showOverlayHeader && !quickSearchOpen" />
 
 	<!-- Floating dock once the filter bar is out of view: toggle quick search/filters, or to the top.
 	     Light surface + ring so it reads over pale cards and the dark footer alike. -->
