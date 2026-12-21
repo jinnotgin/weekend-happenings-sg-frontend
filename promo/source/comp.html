@@ -1,0 +1,448 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+:root{
+  --night:#271f38; --night2:#3a2f52; --paper:#fbf5e6; --surface:#fffdfa; --ink:#2a2140; --ink2:#5f554f;
+  --accent:#ee5b3a; --accentInk:#c8452a; --cream:#f6efdf; --yellow:#ffdf72; --pink:#ff9dbb; --mint:#9fe3cf; --lilac:#c9b8ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--night);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+.abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+.display{font-family:"Bricolage Grotesque",Inter,sans-serif;font-weight:800;letter-spacing:-0.035em;line-height:.95}
+.acc{position:relative;display:inline-block;isolation:isolate;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;letter-spacing:-0.02em;transform:rotate(-2deg)}
+.acc::before{content:"";position:absolute;z-index:-1;inset:19% -4% -12% -2%;background:var(--pink);clip-path:polygon(0 8%,99% 0,97% 28%,100% 40%,98% 96%,1% 100%,2% 61%);transform-origin:left;transform:scaleX(var(--hl,1))}
+.checker{background-color:var(--yellow);background-image:conic-gradient(#fff3ad66 25%,transparent 0 50%,#fff3ad66 0 75%,transparent 0);background-size:64px 64px}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+
+/* chat */
+.bubble{position:absolute;max-width:900px;padding:26px 34px;border-radius:38px;font-size:44px;font-weight:500;line-height:1.2;color:var(--ink);background:var(--cream);box-shadow:0 18px 40px -14px #0008;transform-origin:left bottom}
+.bubble .who{display:block;font-size:24px;font-weight:700;margin-bottom:6px;color:var(--accentInk)}
+.bubble.me{background:var(--accent);color:#fff;transform-origin:right bottom;border-bottom-right-radius:12px}
+.bubble.them{border-bottom-left-radius:12px}
+.dots span{display:inline-block;width:18px;height:18px;border-radius:50%;background:#fff;margin:0 5px}
+.linkcard{position:absolute;width:760px;border-radius:38px;border-bottom-right-radius:12px;background:var(--accent);padding:14px;box-shadow:0 24px 60px -16px #000a;transform-origin:right bottom}
+.linkcard .msg{padding:12px 22px 20px;font-size:42px;font-weight:500;line-height:1.2;color:#fff}
+.linkcard .msg u{text-decoration-thickness:3px;text-underline-offset:6px}
+.linkcard .stamp{position:absolute;right:6px;bottom:-46px;font-size:22px;font-weight:600;color:var(--cream);opacity:.6}
+.linkcard .react{position:absolute;left:36px;bottom:-34px;background:var(--cream);border-radius:999px;padding:6px 16px;font-size:28px;box-shadow:0 8px 20px -8px #0008;color:var(--ink);font-weight:700;transform-origin:center}
+.linkcard .inner{background:var(--surface);border-radius:28px;overflow:hidden}
+.linkcard .band{height:190px;display:flex;align-items:center;gap:26px;padding:0 34px;border-bottom:2px solid var(--ink)}
+.linkcard .meta{padding:22px 34px 40px;font-size:28px;color:var(--ink2)}
+.linkcard .meta b{display:block;color:var(--ink);font-size:36px;font-family:"Bricolage Grotesque";letter-spacing:-0.02em;margin-bottom:4px}
+.chathead{position:absolute;left:150px;top:70px;display:flex;align-items:center;gap:22px;color:var(--cream);font-size:34px;font-weight:700}
+.av{width:62px;height:62px;border-radius:50%;border:4px solid var(--night);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--ink)}
+
+/* ride */
+.station-sign{position:absolute;display:flex;align-items:center;gap:16px;background:var(--surface);border:3px solid var(--ink);border-radius:999px;padding:10px 28px 10px 12px;font-size:30px;font-weight:700;color:var(--ink);white-space:nowrap;box-shadow:5px 6px 0 var(--ink);transform:translateX(-50%)}
+.code{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 14px;border-radius:12px;background:var(--accent);color:#fff;font-family:"Bricolage Grotesque";font-weight:800;font-size:26px;letter-spacing:0}
+.stop{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--surface);border:7px solid var(--ink);transform:translate(-50%,-50%)}
+.panel{position:absolute;top:0;width:1920px;height:900px}
+.kicker{display:flex;align-items:center;gap:16px;font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:34px}
+.h{font-size:104px;color:var(--ink)}
+.sub{margin-top:40px;font-size:34px;line-height:1.4;color:var(--ink2);max-width:700px;font-weight:500}
+.phone{position:absolute;width:420px;height:892px;border-radius:64px;background:#14101c;padding:14px;box-shadow:14px 18px 0 var(--sh,var(--pink)),0 40px 80px -30px #0007}
+.phone .scr{width:392px;height:864px;border-radius:52px;overflow:hidden;background:var(--paper);position:relative}
+.phone img{width:392px;height:auto;display:block;position:absolute;left:0;top:10px}
+.phone .notch{position:absolute;left:50%;top:22px;width:120px;height:34px;border-radius:20px;background:#14101c;transform:translateX(-50%);z-index:3}
+.browser{position:absolute;width:1120px;border-radius:22px;background:var(--surface);border:3px solid var(--ink);box-shadow:16px 18px 0 var(--mint),0 40px 80px -30px #0006;overflow:hidden}
+.browser .bar{height:46px;display:flex;align-items:center;gap:10px;padding:0 18px;background:var(--cream);border-bottom:3px solid var(--ink)}
+.browser .bar i{width:14px;height:14px;border-radius:50%;background:var(--ink);opacity:.25}
+.browser .url{margin-left:18px;height:28px;flex:1;max-width:420px;border-radius:999px;background:var(--surface);font-size:16px;line-height:28px;padding-left:16px;color:var(--ink2);font-weight:600}
+.browser img{display:block;width:100%}
+.sticker{position:absolute;background:var(--yellow);border:3px solid var(--ink);border-radius:26px;padding:18px 28px;box-shadow:6px 7px 0 var(--ink);font-family:"Bricolage Grotesque";font-weight:800;color:var(--ink);white-space:nowrap}
+.burst{position:absolute;width:0;height:0}
+.burst i{position:absolute;width:16px;height:16px;border-radius:4px;left:-8px;top:-8px}
+
+/* headline scene */
+.roll{display:inline-block;height:1em;overflow:hidden;vertical-align:top;line-height:1}
+.roll span{display:block;height:1em;line-height:1}
+.postcard{position:absolute;width:300px;border-radius:26px;background:var(--cream);padding:12px 12px 0;box-shadow:0 26px 50px -18px #000a;color:var(--ink)}
+.postcard .ph{height:250px;border-radius:18px;overflow:hidden;background:#ddd}
+.postcard .ph img{width:100%;height:100%;object-fit:cover}
+.postcard p{font-family:"Bricolage Grotesque";font-weight:800;font-size:22px;letter-spacing:-0.01em;padding:12px 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.postcard small{display:block;padding:0 6px 16px;font-size:17px;font-weight:700;color:var(--accentInk)}
+.doodle{position:absolute}
+
+.phone .scr img{top:54px}
+.phone .sb{position:absolute;left:0;top:0;width:392px;height:55px;background:var(--night);z-index:2;color:#fff;font:600 17px/1 Inter;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 46px;box-sizing:border-box}
+.phone .sb .ic{display:flex;align-items:center;gap:6px}
+.pl{position:relative;z-index:1;height:52px;line-height:52px;padding:0 30px;border-radius:999px;font-size:26px;font-weight:700;color:var(--ink2)}
+.rd{transform-box:fill-box;transform-origin:center}
+.postcard{width:250px}.postcard .ph{height:200px}.postcard p{font-size:19px}.postcard small{font-size:15px}
+</style></head><body>
+<div id="stage">
+  <div id="bgNight" class="abs" style="width:1920px;height:1080px;background:radial-gradient(1200px 700px at 70% 20%,#3a2f52,transparent),var(--night)"></div>
+  <!-- S1 chat -->
+  <div id="chat" class="abs" style="width:1920px;height:1080px">
+    <div class="chathead" id="chathead">
+      <div style="display:flex"><div class="av" style="background:var(--mint)">W</div><div class="av" style="background:var(--pink);margin-left:-16px">P</div><div class="av" style="background:var(--lilac);margin-left:-16px">M</div><div class="av" style="background:var(--yellow);margin-left:-16px">J</div></div>
+      <div>weekend kakis <span style="opacity:.5;font-weight:500;font-size:26px;margin-left:8px">4 members</span></div>
+    </div>
+    <div class="bubble them" id="b1" style="left:150px;top:250px"><span class="who">Wei</span>so… what we doing this weekend?</div>
+    <div class="bubble them" id="b2" style="left:150px;top:430px"><span class="who" style="color:#2f8f74">Priya</span>anything lor</div>
+    <div class="bubble them" id="b3" style="left:150px;top:610px"><span class="who" style="color:#6a4fd1">Marcus</span>not the same mall again pls 😩</div>
+    <div class="bubble me" id="typing" style="right:150px;left:auto;top:610px;padding:30px 30px"><div class="dots"><span></span><span></span><span></span></div></div>
+    <div class="linkcard" id="link" style="right:150px;top:330px">
+      <div class="msg">ok try this lah 👉 <u>nowinsg.com</u></div>
+      <div class="inner">
+        <div class="band checker">
+          <svg id="linkRoundel" viewBox="0 0 32 32" width="120" height="120"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ee5b3a"/><path d="M7 21 L13 11 L19 21 L25 11" fill="none" stroke="#f6efdf" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="11" r="2.6" fill="#271f38" stroke="#f6efdf" stroke-width="1.6"/></svg>
+          <div class="display" style="font-size:50px;line-height:1.02;color:var(--ink);white-space:nowrap">What’s on in Singapore<br>this weekend</div>
+        </div>
+        <div class="meta"><b>Now In Singapore</b>nowinsg.com</div>
+      </div>
+      <div class="stamp">You · 8:42 pm ✓✓</div>
+      <div class="react" id="react"></div>
+    </div>
+  </div>
+
+
+  <!-- logo intro -->
+  <div id="intro" class="abs" style="width:1920px;height:1080px">
+    <div id="introLock" class="abs" style="left:0;top:0;width:1920px;height:1080px">
+      <div id="ring" class="abs" style="width:200px;height:200px;border-radius:50%;border:10px solid var(--accent)"></div>
+      <div id="burstDoodles"></div>
+      <svg id="bigRoundel" class="abs" viewBox="0 0 32 32" width="260" height="260"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ee5b3a"/><path class="rl" d="M7 21 L13 11 L19 21 L25 11" fill="none" stroke="#f6efdf" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="35"/><circle class="rd" cx="13" cy="11" r="2.6" fill="#271f38" stroke="#f6efdf" stroke-width="1.6"/></svg>
+      <div id="introWord" class="abs display" style="left:0;top:0;font-size:150px;color:var(--cream);letter-spacing:-0.04em;white-space:nowrap"></div>
+    </div>
+  </div>
+
+  <!-- feature sheet -->
+  <div id="sheet" class="abs" style="width:1920px;height:1140px;background:var(--paper);border-radius:56px 56px 0 0;overflow:hidden">
+    <div id="grab" class="abs" style="left:900px;top:18px;width:120px;height:10px;border-radius:5px;background:#2a214022"></div>
+    <div id="tile" class="abs checker" style="width:560px;height:740px;border-radius:64px;border:3px solid var(--ink)"></div>
+    <div id="caps"></div>
+    <div id="phone" class="phone abs" style="transform-origin:0 0">
+      <div class="scr"><img id="imgA"><img id="imgB"><div class="sb"><span>9:41</span><span class="ic"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="#fff"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8 .6 10.2 10.2 0 0 0 .8 3.5L2 4.7a8.5 8.5 0 0 1 6-2.4Zm0 3.3c1.4 0 2.6.5 3.6 1.4l1.2-1.2A6.8 6.8 0 0 0 8 3.9a6.8 6.8 0 0 0-4.8 1.9L4.4 7A5.2 5.2 0 0 1 8 5.6Zm0 3.3c.6 0 1.1.2 1.5.6L8 11 6.5 9.5c.4-.4.9-.6 1.5-.6Z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".45"/><rect x="2" y="2" width="20" height="9" rx="2" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#fff" fill-opacity=".45"/></svg></span></div><div class="notch"></div></div>
+    </div>
+    <div class="burst" id="burst"></div>
+    <div class="sticker abs" id="sticker" style="font-size:64px"><span id="count">160</span><span style="font-size:30px;margin-left:12px">results</span></div>
+    <div id="browser" class="browser abs" style="width:1180px;transform-origin:50% 50%">
+      <div class="bar"><i></i><i></i><i></i><div class="url">nowinsg.com</div></div>
+      <div style="height:737px;overflow:hidden;position:relative"><img id="imgD" style="position:absolute;top:0;left:0;width:100%"></div>
+    </div>
+    <div id="pill" class="abs" style="left:0;top:899px;width:1920px;display:flex;justify-content:center">
+      <div style="position:relative;display:flex;gap:6px;background:var(--surface);border:3px solid var(--ink);border-radius:999px;padding:7px;box-shadow:5px 6px 0 var(--ink)">
+        <div id="pillInd" style="position:absolute;top:7px;left:7px;height:52px;border-radius:999px;background:var(--night)"></div>
+        <div class="pl">Browse</div><div class="pl">Details</div><div class="pl">Save</div><div class="pl">Search</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- finale -->
+  <div id="head" class="abs checker" style="width:1920px;height:1080px;border-bottom:4px solid var(--ink)">
+    <div id="cards" class="abs"></div>
+    <div id="headText" class="abs display" style="left:130px;top:270px;font-size:150px;color:var(--ink)">
+      <div id="headKick" style="font-family:Inter;font-weight:600;letter-spacing:0;font-size:36px;color:var(--ink2);margin-bottom:28px;display:flex;align-items:center;gap:16px"><span id="liveDot" style="width:18px;height:18px;border-radius:50%;background:var(--accent);display:inline-block"></span>Happening in Singapore</div>
+      <div id="headL1" style="position:relative;height:1.02em;width:1150px;overflow:hidden"><span id="reelB" class="abs" style="white-space:nowrap"></span><span id="reelA" class="abs" style="white-space:nowrap"></span></div>
+      <div style="margin-top:10px"><span class="acc" id="headAcc" style="font-size:156px">this weekend</span></div>
+      <div id="headSub" style="font-family:Inter;font-weight:500;letter-spacing:0;font-size:40px;color:var(--ink2);margin-top:72px">Rounded up from all over the island, so you don’t have to.</div>
+    </div>
+  </div>
+
+  <!-- end -->
+  <div id="end" class="abs" style="width:1920px;height:1080px;background:radial-gradient(1200px 700px at 30% 80%,#3a2f52,transparent),var(--night)">
+    <div class="bubble them" id="e1" style="left:150px;top:90px;font-size:36px;padding:20px 28px"><span class="who" style="color:#2f8f74;font-size:20px">Priya</span>Borealis on Saturday night? 👀</div>
+    <div class="bubble me" id="e2" style="left:auto;right:150px;top:150px;font-size:36px;padding:20px 28px">see you at Bayfront 🙌</div>
+    <div id="lockup" class="abs" style="left:0;top:0;width:1920px;display:flex;flex-direction:column;align-items:center">
+      <div style="display:flex;align-items:center;gap:40px">
+        <svg id="endRoundel" viewBox="0 0 32 32" width="170" height="170"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ee5b3a"/><path class="rl" d="M7 21 L13 11 L19 21 L25 11" fill="none" stroke="#f6efdf" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="35"/><circle class="rd" cx="13" cy="11" r="2.6" fill="#271f38" stroke="#f6efdf" stroke-width="1.6"/></svg>
+        <div class="display" style="font-size:140px;color:var(--cream);letter-spacing:-0.04em">now <span style="color:var(--accent)">in</span> singapore</div>
+      </div>
+      <div id="endTag" style="margin-top:48px;font-size:42px;color:#f6efdfcc;font-weight:500">Everything happening in Singapore, all in one place.</div>
+      <div id="url" style="margin-top:84px"><div style="background:var(--accent);color:#fff;font-family:'Bricolage Grotesque';font-weight:800;font-size:54px;padding:16px 44px;border-radius:999px;box-shadow:0 18px 40px -16px #0009">nowinsg.com</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => cl((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eo5 = (x) => 1 - Math.pow(1 - x, 5);
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = (x, c1 = 1.70158) => { const c3 = c1 + 1; return x <= 0 ? 0 : 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const bounce = (x) => { const n1 = 7.5625, d1 = 2.75; if (x < 1 / d1) return n1 * x * x; if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + .75; if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + .9375; return n1 * (x -= 2.625 / d1) * x + .984375; };
+const lerp = (a, b, k) => a + (b - a) * k;
+function S(el, { x = 0, y = 0, s = 1, r = 0, o = 1 } = {}) {
+  el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
+  el.style.opacity = o; el.style.visibility = o <= 0.001 ? 'hidden' : 'visible';
+}
+const pop = (t, a, d = .45) => back(P(t, a, a + d));
+const W = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+function drawRoundel(svg, kLine, kDot, dropY = 0) {
+  svg.querySelector('.rl').style.strokeDashoffset = 35 * (1 - kLine);
+  const d = svg.querySelector('.rd');
+  d.setAttribute('r', 2.6 * (kDot > 0 ? 1 : 0)); d.setAttribute('cy', 11 - dropY); d.style.opacity = kDot > 0 ? 1 : 0;
+}
+
+/* ================= timeline ================= */
+const T = {
+  b1: .5, b2: 1.5, b3: 2.45, typing: 3.3, link: 4.35, chatOut: 6.8,
+  fly: 6.8, draw: 7.55, drop: 8.15, lockShift: 8.8, word: 8.95, sheet: 12.1,
+  features: 12.85, desk: 37.7, deskOut: 42,
+  finale: 42.2, end: 49.1, total: 54.8,
+};
+const FEATS = [
+  { side: 'right', clip: 'feed', frames: 457, clipStart: 12.6, clipFrom: .45, speed: 1, in: 12.65, sh: 'var(--yellow)', doodle: 'weekend-market',
+    kicker: 'Browse', h: 'Everything on<br>this weekend.<br><span class="hl">One scroll.</span>', sub: 'Gigs, markets, exhibitions and pop-ups, gathered into one feed.' },
+  { side: 'left', clip: 'sheet', frames: 433, clipStart: 19.25, clipFrom: 0, speed: 1, in: 19.45, sh: 'var(--pink)', doodle: 'weekend-gallery',
+    kicker: 'Details', h: 'Tap in for<br>the <span class="hl">good stuff.</span>', sub: 'Swipe the photos. Opening hours, every venue and its nearest MRT stop.' },
+  { side: 'right', clip: 'saves', frames: 386, clipStart: 25.85, clipFrom: 0, speed: 1, in: 26.05, sh: 'var(--mint)', doodle: 'weekend-notebook',
+    kicker: 'Save', h: 'Star it.<br>Find it in <span class="hl">Saved.</span>', sub: 'Your shortlist lives in this browser, and past events clear themselves out.' },
+  { side: 'left', clip: 'search', frames: 309, clipStart: 32.45, clipFrom: 0, speed: 1, in: 32.65, sh: 'var(--lilac)', doodle: 'weekend-trainer',
+    kicker: 'Search', h: 'Search by event,<br>venue or <span class="hl">MRT.</span>', sub: 'Type a station name to see what’s on around it.' },
+];
+const SWITCH = [19, 25.6, 32.2];
+const STAR_TAPS = [[.66, 397.5], [1.7, 575.6], [2.74, 664.7]]; // [clip time, css y] for the Save clip
+// the app's own result count after each keystroke [clip time, count], logged during capture
+const SEARCH_COUNTS = [[0, 157], [1.064, 154], [1.269, 52], [1.466, 23], [1.666, 21], [1.866, 21], [2.068, 21], [2.266, 21], [2.463, 21]];
+const SEARCH_DONE = SEARCH_COUNTS[SEARCH_COUNTS.length - 1][0] - .1; // the last keystroke
+
+/* ================= build ================= */
+const FPS_CLIP = 60;
+const DESK_FRAMES = 642;
+const PH = { right: { x: 1190, r: 2.5 }, left: { x: 300, r: -2.5 } };
+const caps = $('caps');
+FEATS.forEach((f, i) => {
+  const left = f.side === 'right' ? 150 : 860;
+  const el = W(`<div class="abs" style="left:${left}px;top:${i === 3 ? 330 : 280}px;width:900px">
+    <div class="kicker" style="margin-bottom:30px"><span style="width:16px;height:16px;border-radius:50%;background:var(--accent);display:inline-block"></span>${f.kicker}</div>
+    <div class="h display">${f.h}</div>
+    <div class="sub">${f.sub}</div>
+    <img class="doodle" src="img/${f.doodle}.svg" style="left:${f.side === 'right' ? 640 : 700}px;top:-150px;width:200px">
+  </div>`);
+  caps.appendChild(el); f.el = el; f.lines = [...el.children]; f.dood = el.querySelector('.doodle');
+});
+const deskCap = W(`<div class="abs" style="left:150px;top:385px;width:520px">
+  <div class="kicker" style="margin-bottom:24px"><span style="width:16px;height:16px;border-radius:50%;background:var(--accent);display:inline-block"></span>Desktop</div>
+  <div class="display" style="font-size:84px;color:var(--ink)">Also on your<br><span class="hl">big screen.</span></div></div>`);
+caps.appendChild(deskCap);
+{ const L = $('lockup'); L.style.top = (640 - L.offsetHeight / 2) + 'px'; }
+{ const H = $('headText'); H.style.top = (470 - H.offsetHeight / 2) + 'px'; } // finale text block centred above the doodle row // centred in the space below the chat bubbles
+deskCap.style.top = (540 - deskCap.offsetHeight / 2) + 'px';
+$('burst').innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="background:${['#ee5b3a', '#ffdf72', '#ff9dbb', '#9fe3cf', '#c9b8ff'][i % 5]}"></i>`).join('');
+const pills = [...document.querySelectorAll('.pl')];
+
+// wordmark letters
+const wordEl = $('introWord');
+const letters = [];
+'now in singapore'.split('').forEach((ch, i) => {
+  const sp = document.createElement('span');
+  sp.textContent = ch === ' ' ? '\u00a0' : ch; sp.style.display = 'inline-block';
+  if (i >= 4 && i <= 5) sp.style.color = 'var(--accent)';
+  wordEl.appendChild(sp); if (ch !== ' ') letters.push(sp);
+});
+// doodle burst around the logo
+// two arcs, above and below the lockup, so nothing sits beside the roundel or the wordmark
+const BD = ['weekend-market', 'weekend-gig', 'weekend-masks', 'weekend-palette', 'weekend-wheel', 'weekend-lanterns'];
+const BD_POS = [[560, 250], [960, 175], [1360, 250], [560, 840], [960, 905], [1360, 840]];
+const burstDoodles = BD.map((n, i) => { const el = W(`<img class="doodle" src="img/${n}.svg" style="left:0;top:0;width:190px">`); $('burstDoodles').appendChild(el); const [px, py] = BD_POS[i]; return { el, px, py, a: Math.atan2(py - 540, px - 960), r: (i % 2 ? -1 : 1) * (5 + i) }; });
+
+/* finale */
+const CARDS = [
+  ['e20', 'Borealis at Gardens by the Bay', 'Light-up', 1300, 90, -8], ['e1', 'Gardens-A-Glow', 'Light-up', 1580, 60, 7],
+  ['e36', 'Bao Fast Foods pop-up', 'Food', 1610, 470, -5], ['e15', 'HIIT the Beach', 'Fitness', 1300, 560, 6],
+  ['e26', 'Sacred Caves: Dunhuang', 'Exhibition', 1450, 300, -3], ['e4', 'A Christmas Story', 'Market', 1240, 330, 9],
+  ['e9', 'Orchard Road Light-Up', 'Light-up', 1560, 230, -9], ['e18', 'Movies by the Beach', 'Film', 1420, 610, 3],
+  ['e6', 'Christmas Wonderland', 'Festive', 1350, 160, 4], ['e38', 'The Everyday Museum', 'Museum', 1520, 420, -6],
+];
+const WORDS = ['Gigs', 'Markets', 'Exhibitions', 'Festivals', 'Pop-ups', 'Workshops', 'Theatre', 'Food', 'Fitness', 'Light-ups', 'Art', 'Family days', 'Nightlife'];
+const REEL_T = []; { let t = T.finale + .95, d = .44; WORDS.forEach(() => { REEL_T.push(t); t += d; d *= .85; }); REEL_T.push(t); }
+const REEL_STOP = REEL_T[REEL_T.length - 1];
+const cards = CARDS.map(([img, t, d, x, y, r], i) => { x = 1400 + (x - 1240) * 0.62; y = 70 + (y - 60) * 0.95; const el = W(`<div class="postcard" style="left:${x}px;top:${y}px"><div class="ph"><img src="img/${img}.webp"></div><p>${t}</p><small>${d}</small></div>`); $('cards').appendChild(el); return { el, r, i }; });
+const headDoodles = [['weekend-masks', 170, 820, 200, -10], ['weekend-gig', 620, 850, 170, 6], ['weekend-kopi', 1050, 815, 190, 8]]
+  .map(([n, x, y, w, r]) => { const el = W(`<img class="doodle" src="img/${n}.svg" style="left:${x}px;top:${y}px;width:${w}px">`); $('head').appendChild(el); return { el, r }; });
+
+/* ================= render ================= */
+let pending = [];
+function setImg(img, src) { if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; pending.push(img.decode().catch(() => {})); } }
+const frameSrc = (f, local) => `clips60/${f.clip}/${String(Math.max(0, Math.min(f.frames - 1, Math.floor((f.clipFrom + Math.max(0, local) * f.speed) * FPS_CLIP)))).padStart(4, '0')}.jpg`;
+function featIndex(t) { let i = 0; SWITCH.forEach((s) => { if (t >= s) i++; }); return i; }
+const PHONE_S = 0.76, PHONE_Y = 146;
+function phonePoint(px, py, X, Y, r) { const a = r * Math.PI / 180, x = px * PHONE_S, y = py * PHONE_S; return [X + x * Math.cos(a) - y * Math.sin(a), Y + x * Math.sin(a) + y * Math.cos(a)]; }
+
+window.renderAt = async function (t) {
+  pending = [];
+  /* ---- chat ---- */
+  const chatOut = eo(P(t, T.chatOut, T.chatOut + .7));
+  S($('chat'), { o: t < T.chatOut + 1 ? 1 : 0 });
+  S($('chathead'), { o: P(t, 0, .5) * (1 - chatOut), y: lerp(-20, 0, eo(P(t, 0, .6))) });
+  const bubbleIn = (el, a) => { const k = pop(t, a, .5); S(el, { s: lerp(.6, 1, k), y: lerp(30, 0, k) - chatOut * 80, o: cl(P(t, a, a + .15)) * (1 - chatOut) }); };
+  bubbleIn($('b1'), T.b1); bubbleIn($('b2'), T.b2); bubbleIn($('b3'), T.b3);
+  S($('typing'), { s: lerp(.6, 1, pop(t, T.typing, .3)), o: P(t, T.typing, T.typing + .15) * (1 - P(t, T.link - .05, T.link + .05)), y: 140 });
+  [...$('typing').querySelectorAll('span')].forEach((d, i) => d.style.transform = `translateY(${-Math.max(0, Math.sin((t * 7) - i * .9)) * 10}px)`);
+  { const k = pop(t, T.link, .55); S($('link'), { s: lerp(.5, 1, k), y: lerp(120, 0, k), o: cl(P(t, T.link, T.link + .15)) * (1 - P(t, T.fly, T.fly + .3)) }); }
+
+  { // reactions arrive one at a time: Wei 🔥, Priya 👀, Marcus 🔥
+    const RT = [T.link + .75, T.link + 1.2, T.link + 1.65], n = RT.filter((a) => t >= a).length;
+    const txt = ['', '🔥 1', '🔥 👀 2', '🔥 👀 3'][n]; if ($('react').textContent !== txt) $('react').textContent = txt;
+    const last = n ? RT[n - 1] : RT[0], bump = n > 1 ? 1 + Math.sin(P(t, last, last + .3) * Math.PI) * .18 : lerp(.3, 1, pop(t, RT[0], .4));
+    S($('react'), { s: bump, o: n ? 1 : 0 }); }
+  /* ---- logo reveal ---- */
+  {
+    S($('intro'), { o: t > T.fly - .05 && t < T.sheet + 1 ? 1 : 0 });
+    const k = P(t, T.fly, T.fly + .85);
+    const wordW = wordEl.offsetWidth, lockX = (1920 - (260 + 44 + wordW)) / 2;
+    const ls = eio(P(t, T.lockShift, T.lockShift + .75));
+    const cx = 830, x = lerp(lerp(1050, cx, eo5(k)), lockX, ls), y = lerp(560, 410, eo5(k));
+    // overshoot zoom + a small settle when the dot lands
+    const landK = P(t, T.drop + .28, T.drop + .7);
+    const s = lerp(.46, 1, back(k, 2.2)) * (1 + Math.sin(landK * Math.PI) * .06 * (landK > 0 && landK < 1 ? 1 : 0));
+    S($('bigRoundel'), { x, y, s, r: lerp(-14, 0, eo5(k)) });
+    // line draws once, dot drops onto the top of the line and bounces once
+    const dk = P(t, T.drop, T.drop + .55);
+    drawRoundel($('bigRoundel'), eio(P(t, T.draw, T.draw + .6)), dk, dk > 0 ? (1 - bounce(dk)) * 16 : 0);
+    // shockwaves from the roundel centre on landing
+    const rc = [x + 130, y + 130];
+    [['ring', T.drop + .28, 1.0, 6]].forEach(([id, a, d, m]) => {
+      const rk = P(t, a, a + d);
+      S($(id), { x: rc[0] - 100, y: rc[1] - 100, s: lerp(.6, m, eo(rk)), o: rk > 0 && rk < 1 ? (1 - rk) * .55 : 0 });
+    });
+    // doodles burst out, settle into a halo, float, then fly off when the sheet rises
+    const up = eio(P(t, T.sheet - .1, T.sheet + .7));
+    burstDoodles.forEach((d, i) => {
+      const a0 = T.word + .35 + [0, 1, 2, 0, 1, 2][i] * .1 + (i > 2 ? .05 : 0), bk = eo5(P(t, a0, a0 + .9));
+      const rx = 760, ry = 390;
+      const fx = lerp(960 + (d.px - 960) * .8, d.px, bk) - 95, fy = lerp(540 + (d.py - 540) * .8, d.py, bk) - 95;
+      const flo = Math.sin(t * 1.8 + i) * 8;
+      S(d.el, { x: fx + Math.cos(d.a) * up * 600, y: fy + flo + Math.sin(d.a) * up * 400 - up * 200, s: lerp(.7, .85, bk), r: d.r + Math.sin(t * 2 + i) * 6, o: P(t, a0, a0 + .5) * (1 - up) });
+    });
+    // wordmark springs in letter by letter
+    S(wordEl, { x: x + 304, y: 540 - wordEl.offsetHeight / 2 - 6, o: t > T.word ? 1 : 0 });
+    letters.forEach((sp, i) => {
+      const a = T.word + i * .04, lk = P(t, a, a + .5);
+      sp.style.transform = `translateY(${(1 - back(lk, 2)) * 70}px) rotate(${(1 - eo(lk)) * 12}deg)`; sp.style.opacity = P(t, a, a + .12);
+    });
+    S($('introLock'), { y: lerp(0, -240, up), s: lerp(1, .9, up), o: 1 - up * .9 });
+  }
+
+  /* ---- sheet + features ---- */
+  {
+    const k = eo5(P(t, T.sheet, T.sheet + .8));
+    const outK = eio(P(t, T.finale - .2, T.finale + .5));
+    S($('sheet'), { y: lerp(1100, 0, k) + lerp(0, 140, outK), o: t > T.sheet - .05 && t < T.finale + .6 ? 1 : 0 });
+    const rr = lerp(56, 0, P(t, T.sheet + .6, T.sheet + 1.0)); $('sheet').style.borderRadius = `${rr}px ${rr}px 0 0`;
+    S($('grab'), { o: 1 - P(t, T.sheet + .5, T.sheet + .9) });
+
+    const fi = featIndex(t);
+    let X = PH[FEATS[0].side].x, R = PH[FEATS[0].side].r, lift = 0;
+    SWITCH.forEach((s, j) => { const m = eio(P(t, s, s + .85)); X = lerp(X, PH[FEATS[j + 1].side].x, m); R = lerp(R, PH[FEATS[j + 1].side].r, m); lift += Math.sin(Math.PI * m) * 40; });
+    const dIn = eo5(P(t, T.desk, T.desk + .8)), dOut = eio(P(t, T.deskOut, T.deskOut + .5));
+    const Y = PHONE_Y - lift + dIn * 1100;
+    S($('phone'), { x: X, y: Y, r: R + Math.sin(t * 1.1) * .4, s: PHONE_S });
+    let TX = PH[FEATS[0].side].x, TR = 6;
+    SWITCH.forEach((s, j) => { const m = eio(P(t, s + .12, s + 1.05)); TX = lerp(TX, PH[FEATS[j + 1].side].x, m); TR = lerp(TR, FEATS[j + 1].side === 'right' ? 6 : -6, m); });
+    S($('tile'), { x: TX + 160 - 280, y: 115 + dIn * 1150, r: TR, o: 1 });
+    $('phone').style.setProperty('--sh', FEATS[fi].sh);
+    const f = FEATS[fi];
+    setImg($('imgA'), frameSrc(f, t - f.clipStart));
+    if (fi > 0 && t < SWITCH[fi - 1] + .5) { const pf = FEATS[fi - 1]; setImg($('imgB'), frameSrc(pf, t - pf.clipStart)); $('imgB').style.opacity = 1 - P(t, SWITCH[fi - 1] + .1, SWITCH[fi - 1] + .5); }
+    else $('imgB').style.opacity = 0;
+    FEATS.forEach((g, i) => {
+      const end = i < 3 ? SWITCH[i] : T.desk;
+      const out = P(t, end - .05, end + .35);
+      g.lines.forEach((ln, j) => { if (ln.classList.contains('doodle')) return; const a = g.in + j * .12, k2 = eo5(P(t, a, a + .7)); S(ln, { y: lerp(50, 0, k2) - out * 40, o: P(t, a, a + .35) * (1 - out) }); });
+      g.el.querySelectorAll('.hl').forEach((h) => { h.style.color = `color-mix(in oklab, var(--accent) ${P(t, g.in + .4, g.in + .8) * 100}%, var(--ink))`; });
+      const dk = pop(t, g.in + .35, .55);
+      S(g.dood, { s: dk * (1 - out), r: (i % 2 ? -8 : 8) + Math.sin(t * 2 + i) * 5, o: (dk > 0 ? 1 : 0) * (1 - out) });
+    });
+    // search sticker
+    {
+      const f4 = FEATS[3], local = t - f4.clipStart;
+      // steady roll-down paced with the typing: first keystroke to last keystroke
+      $('count').textContent = Math.round(lerp(SEARCH_COUNTS[0][1], SEARCH_COUNTS[SEARCH_COUNTS.length - 1][1], P(local, SEARCH_COUNTS[1][0] - .1, SEARCH_DONE)));
+      const sIn = pop(t, f4.in + .25, .5), sOut = P(t, T.desk - .1, T.desk + .2);
+      S($('sticker'), { x: 540, y: 700, r: -6, s: sIn * (1 + Math.sin(P(local, SEARCH_DONE, SEARCH_DONE + .5) * Math.PI) * .12) * (1 - sOut), o: (sIn > 0 ? 1 : 0) * (1 - sOut) });
+    }
+    // confetti on each star tap, at the tapped star
+    {
+      const local = t - FEATS[2].clipStart; let shown = false;
+      for (const [ta, cy] of STAR_TAPS) {
+        const k2 = P(local, ta, ta + .75);
+        if (k2 > 0 && k2 < 1) {
+          const [bx, by] = phonePoint(14 + 354 * (392 / 390), 14 + 54 + cy * (392 / 390), X, Y, R); // 54 = status bar
+          $('burst').style.left = bx + 'px'; $('burst').style.top = by + 'px';
+          [...$('burst').children].forEach((c, j) => { const a = j / 14 * Math.PI * 2, d = eo(k2) * (60 + (j % 3) * 22); c.style.transform = `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) rotate(${k2 * 200 + j * 30}deg) scale(${1 - k2 * .6})`; c.style.opacity = 1 - k2 * k2; });
+          shown = true;
+        }
+      }
+      $('burst').style.visibility = shown ? 'visible' : 'hidden';
+    }
+    // desktop
+    {
+      const k2 = eo5(P(t, T.desk + .15, T.desk + 1.0));
+      S($('browser'), { x: 660, y: (1080 - $('browser').offsetHeight) / 2 + (1 - k2) * 120, s: lerp(.85, 1, k2), r: -1.2, o: P(t, T.desk + .15, T.desk + .3) * (1 - dOut) });
+      $('browser').style.setProperty('box-shadow', '16px 18px 0 var(--yellow),0 40px 80px -30px #0006');
+      const local = t - (T.desk + .15);
+      // one scroll, then hold on its last frame
+      { const fi = Math.max(0, Math.min(DESK_FRAMES - 1, Math.floor(Math.min(5.35, 0.4 + Math.max(0, local) * 1.4) * 60))); setImg($('imgD'), `clips60/desktop/${String(fi).padStart(4, '0')}.jpg`); }
+      [...deskCap.children].forEach((ln, j) => { const a = T.desk + .4 + j * .12, k3 = eo5(P(t, a, a + .7)); S(ln, { y: lerp(50, 0, k3), o: P(t, a, a + .35) * (1 - dOut) }); });
+      deskCap.querySelectorAll('.hl').forEach((h) => { h.style.color = `color-mix(in oklab, var(--accent) ${P(t, T.desk + .8, T.desk + 1.1) * 100}%, var(--ink))`; });
+    }
+    // pill nav rides with the sheet
+    {
+      const ws = pills.map((p) => p.offsetWidth), xs = pills.map((p) => p.offsetLeft);
+      let pos = 0; SWITCH.forEach((s) => { pos += eio(P(t, s, s + .6)); });
+      const a = Math.floor(Math.min(pos, 3)), fr = pos - a, b = Math.min(3, a + 1);
+      $('pillInd').style.left = lerp(xs[a], xs[b], fr) + 'px'; $('pillInd').style.width = lerp(ws[a], ws[b], fr) + 'px';
+      pills.forEach((p, i) => p.style.color = Math.abs(pos - i) < .5 ? 'var(--cream)' : 'var(--ink2)');
+      S($('pill'), { y: dIn * 300, o: 1 });
+    }
+  }
+
+  /* ---- finale: word reel, pile, then "All of it, this weekend" ---- */
+  {
+    const F = T.finale;
+    const inK = eo5(P(t, F, F + .75)), outK = eio(P(t, T.end, T.end + .65));
+    S($('head'), { y: lerp(-1100, 0, inK) + lerp(0, -1100, outK), o: t > F - .05 && t < T.end + .7 ? 1 : 0 });
+    S($('headKick'), { y: lerp(30, 0, eo5(P(t, F + .5, F + 1.1))), o: P(t, F + .5, F + .85) });
+    { const ph = ((t - F) % 1.2 + 1.2) % 1.2; $('liveDot').style.boxShadow = `0 0 0 ${ph * 14}px rgba(238,91,58,${0.35 * (1 - ph / 1.2)})`; }
+    {
+      let idx = -1; for (let k = 0; k < REEL_T.length; k++) if (t >= REEL_T[k]) idx = k;
+      const A = $('reelA'), Bn = $('reelB');
+      const word = (k) => k >= WORDS.length ? 'All of it,' : WORDS[k];
+      if (idx < 0) { A.textContent = ''; Bn.textContent = ''; }
+      else {
+        const dur = idx < WORDS.length ? Math.min(.16, (REEL_T[idx + 1] - REEL_T[idx]) * .7) : .38;
+        const p = eo(P(t, REEL_T[idx], REEL_T[idx] + dur));
+        A.textContent = word(idx); A.style.color = idx >= WORDS.length ? 'var(--ink)' : (idx % 2 ? 'var(--accentInk)' : 'var(--ink)');
+        const sc = idx >= WORDS.length ? lerp(.85, 1, back(P(t, REEL_T[idx], REEL_T[idx] + .5))) : 1;
+        A.style.transform = `translateY(${(1 - p) * 0.9}em) scale(${sc})`; A.style.transformOrigin = 'left center';
+        Bn.textContent = idx > 0 ? word(idx - 1) : ''; Bn.style.color = (idx - 1) % 2 ? 'var(--accentInk)' : 'var(--ink)';
+        Bn.style.transform = `translateY(${-p * 0.9}em)`; Bn.style.opacity = 1 - p;
+      }
+    }
+    $('headAcc').style.setProperty('--hl', eo(P(t, REEL_STOP + .3, REEL_STOP + .8)));
+    S($('headAcc'), { r: -2, s: lerp(.9, 1, pop(t, REEL_STOP + .2, .55)), o: P(t, REEL_STOP + .2, REEL_STOP + .35) });
+    S($('headSub'), { y: lerp(20, 0, eo(P(t, REEL_STOP + .8, REEL_STOP + 1.3))), o: P(t, REEL_STOP + .8, REEL_STOP + 1.2) });
+    // the pile builds nearer the centre, then makes room for the headline
+    const shift = eio(P(t, REEL_STOP - .05, REEL_STOP + .75));
+    $('cards').style.transform = `translate(${lerp(-330, -100, shift)}px,30px)`;
+    cards.forEach((c) => { const a = REEL_T[c.i], k = back(P(t, a, a + .45)); S(c.el, { y: lerp(800, 0, k) + Math.sin(t * 1.2 + c.i) * 3, x: lerp(260, 0, k), r: lerp(c.r * 3, c.r, k) + Math.sin(t * .9 + c.i) * 1, o: P(t, a, a + .06) }); });
+    headDoodles.forEach((d, i) => { const a = REEL_STOP + .6 + i * .15; S(d.el, { s: pop(t, a, .55), r: d.r + Math.sin(t * 2 + i) * 4, o: P(t, a, a + .1) }); });
+  }
+
+  /* ---- end card (holds, no fade) ---- */
+  {
+    const E = T.end;
+    S($('end'), { o: t > E ? 1 : 0 });
+    const l = eo5(P(t, E + .2, E + 1.0));
+    S($('lockup'), { y: lerp(60, 0, l), s: lerp(.94, 1, l), o: l });
+    const dk = P(t, E + 1.05, E + 1.6);
+    drawRoundel($('endRoundel'), eio(P(t, E + .45, E + 1.15)), dk, dk > 0 ? (1 - bounce(dk)) * 16 : 0);
+    const b1 = pop(t, E + 1.6, .45), b2 = pop(t, E + 2.4, .45);
+    S($('e1'), { s: lerp(.6, 1, b1), o: P(t, E + 1.6, E + 1.7), y: lerp(30, 0, b1) });
+    S($('e2'), { s: lerp(.6, 1, b2), o: P(t, E + 2.4, E + 2.5), y: lerp(30, 0, b2) });
+    S($('endTag'), { y: lerp(20, 0, eo5(P(t, E + 2.9, E + 3.5))), o: P(t, E + 2.9, E + 3.4) });
+    S($('url'), { s: lerp(.6, 1, pop(t, E + 3.5, .55)), o: P(t, E + 3.5, E + 3.6) });
+  }
+  await Promise.all(pending);
+  return true;
+};
+window.ready = (async () => { await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode().catch(() => {}))); return true; })();
+
+</script>
+</body></html>
