@@ -4,6 +4,7 @@ import { actionLabel } from "@/utils/eventMedia.js";
 import { computed } from "vue";
 import EndingSoonBadge from "./EndingSoonBadge.vue";
 import VueFeather from "vue-feather";
+import posthog from "posthog-js";
 import SaveButton from "@/components/SaveButton.vue";
 import { useEventsStore } from "@/stores/events.js";
 import { categoryArtStyle, categoryIconStyle, categoryMeta } from "@/utils/categories.js";
@@ -39,6 +40,14 @@ const places = computed(() => {
 });
 const singlePlace = computed(() => places.value.length === 1 ? places.value[0] : null);
 const displayDate = computed(() => formatEventDate(props.event));
+
+function trackOutbound(linkType) {
+	posthog.capture("event_outbound_link_clicked", {
+		link_type: linkType,
+		event_id: props.event.id,
+		categories: props.event.category,
+	});
+}
 
 // "https://www.honeykidsasia.com/..." -> "honeykidsasia.com"
 function domainOf(url) {
@@ -94,6 +103,7 @@ function shortPlace(name) {
 					:href="event.link"
 					target="_blank"
 					rel="noopener"
+					@click="trackOutbound('details_title')"
 					class="decoration-accent decoration-2 underline-offset-[5px] hover:underline"
 				>{{ event.title }}</a>
 				<span v-else>{{ event.title }}</span>
@@ -122,6 +132,7 @@ function shortPlace(name) {
 								:rel="place.mapUrl ? 'noopener' : undefined"
 								class="flex items-center gap-2"
 								:class="{ 'min-h-11': !singlePlace && place.mapUrl }"
+								@click="place.mapUrl && trackOutbound('map')"
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block font-medium text-ink wrap-anywhere" :class="{ 'hover:text-accent-ink hover:underline': place.mapUrl }">
@@ -152,6 +163,7 @@ function shortPlace(name) {
 					rel="noopener"
 					:aria-label="`Navigate to ${shortPlace(singlePlace.name)} in Google Maps`"
 					title="Open in Google Maps"
+					@click="trackOutbound('map')"
 					class="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-full border border-night text-sm font-semibold text-night hover:bg-sunken"
 					:class="{ 'flex-1': !event.link }"
 				>
@@ -168,19 +180,20 @@ function shortPlace(name) {
 					:href="event.link"
 					target="_blank"
 					rel="noopener"
+					@click="trackOutbound(event.links?.kind || 'details')"
 					class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-night px-3 py-3 text-center text-sm font-semibold text-cream hover:bg-night-2"
 				>
 					{{ actionLabel(event.links?.kind) }} <VueFeather type="arrow-up-right" class="size-4 shrink-0" aria-hidden="true" />
 				</a>
 			</div>
 			<div v-if="event.links?.tickets || event.socials?.length" class="divide-y divide-line/70 overflow-hidden rounded-xl bg-sunken/60 text-sm font-semibold text-night">
-				<a v-if="event.links?.tickets" :href="event.links.tickets" target="_blank" rel="noopener"
+				<a v-if="event.links?.tickets" :href="event.links.tickets" target="_blank" rel="noopener" @click="trackOutbound('tickets')"
 					class="flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-sunken">
 					<VueFeather type="tag" class="size-4" aria-hidden="true" />
 					Get tickets
 					<VueFeather type="arrow-up-right" class="ml-auto size-4" aria-hidden="true" />
 				</a>
-				<a v-for="account in event.socials" :key="account.url" :href="account.url" target="_blank" rel="noopener"
+				<a v-for="account in event.socials" :key="account.url" :href="account.url" target="_blank" rel="noopener" @click="trackOutbound('social')"
 					class="flex min-h-11 items-center gap-3 px-4 py-2 hover:bg-sunken">
 					<VueFeather :type="['Instagram','Facebook','YouTube'].includes(account.platform) ? account.platform.toLowerCase() : 'external-link'" class="size-4" aria-hidden="true" />
 					{{ account.entity === 'organiser' ? 'Organiser’s ' : account.entity === 'venue' ? 'Venue’s ' : '' }}{{ account.platform }}{{ account.type === 'post' ? ' post' : '' }}
@@ -202,7 +215,7 @@ function shortPlace(name) {
 					<summary class="cursor-pointer py-2 font-medium">Sources ({{ sources.length }})</summary>
 					<ol>
 						<li v-for="(source, i) in sources" :key="i">
-							<a :href="source.url" target="_blank" rel="noopener" class="block rounded-lg p-2 hover:bg-sunken">
+							<a :href="source.url" target="_blank" rel="noopener" class="block rounded-lg p-2 hover:bg-sunken" @click="trackOutbound('source')">
 								<span class="block font-semibold">{{ domainOf(source.url) }}</span>
 								<span class="text-xs text-ink-2 wrap-anywhere">{{ source.title || source.url }}</span>
 							</a>

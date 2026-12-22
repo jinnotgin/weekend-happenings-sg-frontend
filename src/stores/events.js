@@ -1,6 +1,7 @@
 import { normalizeMedia } from "@/utils/eventMedia.js";
 import { DATA_BASE_URL } from "@/constants.js";
 import { defineStore } from "pinia";
+import posthog from "posthog-js";
 import {
 	getDateRanges,
 	checkDateOverlap,
@@ -182,9 +183,17 @@ export const useEventsStore = defineStore("events", {
 				this.fetchEventsStatus = "success";
 				this.lastFetchEventsTime = new Date().toISOString();
 
+				posthog.logger?.info("events data loaded", {
+					event_count: this.items.length,
+					category_count: this.categories.length,
+				});
+
 				return true;
 			} catch (error) {
 				console.error("Error fetching data:", error);
+				posthog.logger?.error("events data load failed", {
+					error_message: String(error?.message ?? error),
+				});
 				this.fetchEventsStatus = "error";
 				throw error; // re-throw the error for caller to handle
 			}
@@ -229,6 +238,9 @@ export const useEventsStore = defineStore("events", {
 			} catch (error) {
 				if (venueRequests.get(this) === controller) {
 					console.warn("Venues data unavailable, using last known venues:", error);
+					posthog.logger?.warn("venues data unavailable", {
+						error_message: String(error?.message ?? error),
+					});
 				}
 			} finally {
 				clearTimeout(timeout);

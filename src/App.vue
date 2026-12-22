@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import VueFeather from "vue-feather";
+import posthog from "posthog-js";
 import { useEventsStore } from "@/stores/events.js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { mapPlaces, presetDateRange, formatRangeLabel, matchesDates } from "@/utils/discovery.js";
@@ -126,6 +127,7 @@ const resultCount = ref(null);
 const resultPicks = ref([]);
 const activeTimeRange = ref("thisWeekend");
 function handleTimeRangeChange(newValue) {
+	if (newValue !== activeTimeRange.value) posthog.capture("time_range_selected", { time_range: newValue });
 	activeTimeRange.value = newValue;
 }
 
@@ -186,6 +188,7 @@ function applyCategories() {
 	const draft = draftCategories.value;
 	if (draft.length !== activeCategories.value.length || draft.some((item) => !activeCategories.value.includes(item))) {
 		activeCategories.value = draft;
+		posthog.capture("category_filter_applied", { categories: draft, category_count: draft.length });
 	}
 }
 
@@ -273,6 +276,7 @@ const areaTriggerLabel = computed(() => {
 });
 
 function handleLocationChange(newValue) {
+	if (newValue !== activeLocation.value) posthog.capture("location_filter_changed", { location: newValue });
 	if (newValue !== "map") {
 		areaSelection.value = null;
 	}
@@ -332,6 +336,7 @@ function retryLocationRequest() {
 }
 
 function resetFilters() {
+	posthog.capture("filters_reset");
 	search.value = "";
 	activeTimeRange.value = "thisWeekend";
 	startDate.value = "";
@@ -469,6 +474,8 @@ async function closeQuickSearch({ restoreFocus = false, alignFeed = true } = {})
 }
 
 function submitQuickSearch() {
+	const queryLength = search.value.trim().length;
+	if (queryLength) posthog.capture("search_submitted", { query_length: queryLength });
 	closeQuickSearch({ restoreFocus: false, alignFeed: true });
 }
 
