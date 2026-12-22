@@ -17,7 +17,7 @@ let pinia;
 let storage;
 
 before(async () => {
-  globalThis.window = { localStorage: { getItem: () => null, setItem() {} } };
+  globalThis.window = { addEventListener() {}, removeEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
   server = await createServer({
     configFile: false,
     plugins: [vue()],
