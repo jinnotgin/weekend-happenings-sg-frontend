@@ -226,7 +226,7 @@ export function listingDateLabel(event, today = singaporeDate()) {
 	if (isOpenEndDate(end)) return "From " + dayMonth.format(utcDate(start));
 	const endDate = dayMonth.format(utcDate(end));
 	if (endingSoonLabel(event, today)) return endDate;
-	if (isSentinelStartDate(start)) return endDate + " · End date";
+	if (isSentinelStartDate(start)) return "Until " + endDate;
 	if (start === end) return endDate + " · " + shortDay.format(utcDate(end)).split(" ")[0];
 	if (start.slice(0, 4) !== end.slice(0, 4)) return formatEventDate({ daterange: range });
 	const first = dayMonth.format(utcDate(start));

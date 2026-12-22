@@ -126,11 +126,11 @@ test("listing date and countdown are separate labels", () => {
 	assert.equal(endingSoonLabel(event, "2026-12-13"), "Ends today");
 });
 
-test("single dates, ranges and end-only listings lead with the calendar date", () => {
+test("single dates and ranges lead with the calendar date, end-only listings say Until", () => {
 	const label = (...daterange) => listingDateLabel({daterange}, "2026-12-12");
 	assert.equal(label("12 Dec 2026", "12 Dec 2026"), "12 Dec · Sat");
 	assert.equal(label("19 Dec 2026", "20 Dec 2026"), "19–20 Dec");
-	assert.equal(label("01 Jan 1970", "24 Dec 2026"), "24 Dec · End date");
+	assert.equal(label("01 Jan 1970", "24 Dec 2026"), "Until 24 Dec");
 	assert.match(label("27 Oct 2026", "19 Sep 2027"), /^27 Oct 2026.*2027$/);
 });
 
