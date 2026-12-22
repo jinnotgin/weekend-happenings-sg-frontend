@@ -3,6 +3,7 @@ import test from "node:test";
 import {
 	compareSavedEvents,
 	dateKey,
+	dateStub,
 	listingDateLabel,
 	endingSoonLabel,
 	eventDateRange,
@@ -131,4 +132,19 @@ test("single dates, ranges and end-only listings lead with the calendar date", (
 	assert.equal(label("19 Dec 2026", "20 Dec 2026"), "19–20 Dec");
 	assert.equal(label("01 Jan 1970", "24 Dec 2026"), "24 Dec · End date");
 	assert.match(label("27 Oct 2026", "19 Sep 2027"), /^27 Oct 2026.*2027$/);
+});
+
+test("a start date with no end is matched by date filters and labelled From", () => {
+	const event = { daterange: ["15 Jan 2027", null] };
+	assert.equal(matchesDates(event, "2027-01-16", "2027-01-17"), true);
+	assert.equal(matchesDates(event, "2027-01-15", "2027-01-15"), true);
+	assert.equal(matchesDates(event, "2027-01-09", "2027-01-10"), false);
+	assert.equal(formatEventDate(event), "From 15 Jan 2027");
+	assert.equal(listingDateLabel(event, "2026-12-22"), "From 15 Jan");
+	assert.deepEqual(dateStub(event, "2026-12-22"), { label: "From", main: "15 Jan" });
+	assert.deepEqual(dateStub(event, "2027-02-01"), { label: "Since", main: "15 Jan" });
+	assert.equal(endingSoonLabel(event, "2027-02-01"), "");
+	assert.equal(savedGroup(event, "2026-12-22"), "Upcoming");
+	assert.equal(eventDateRange(["15 Jan 2027", "not a date"]), null);
+	assert.equal(eventDateRange([null, null]), null);
 });

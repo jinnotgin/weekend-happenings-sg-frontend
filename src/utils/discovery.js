@@ -49,6 +49,13 @@ export function isSentinelStartDate(key) {
 	return Boolean(key && key <= "1970-01-02");
 }
 
+// Stands in for a missing end date ("From 15 Jan 2027"), as 1970 does for a missing start.
+const OPEN_END_DATE = "9999-12-31";
+
+export function isOpenEndDate(key) {
+	return key === OPEN_END_DATE;
+}
+
 export function eventDateRange(range) {
 	const pair = Array.isArray(range)
 		? range
@@ -59,7 +66,7 @@ export function eventDateRange(range) {
 					range?.end ?? range?.to ?? range?.finish ?? range?.[1],
 				];
 	const start = dateKey(pair[0]);
-	const end = dateKey(pair[1]);
+	const end = pair[1] == null && start && !isSentinelStartDate(start) ? OPEN_END_DATE : dateKey(pair[1]);
 	return start && end && start <= end ? [start, end] : null;
 }
 
@@ -75,6 +82,7 @@ export function formatEventDate(event) {
 	const formatKey = (key) => compactDateFormat.format(new Date(`${key}T00:00:00Z`));
 	if (dates[0] === dates[1]) return formatKey(dates[0]);
 	if (isSentinelStartDate(dates[0])) return `Until ${formatKey(dates[1])}`;
+	if (isOpenEndDate(dates[1])) return `From ${formatKey(dates[0])}`;
 	return compactDateFormat.formatRange?.(new Date(`${dates[0]}T00:00:00Z`), new Date(`${dates[1]}T00:00:00Z`)) ||
 		`${formatKey(dates[0])} – ${formatKey(dates[1])}`;
 }
@@ -215,6 +223,7 @@ export function listingDateLabel(event, today = singaporeDate()) {
 	const range = eventDateRange(event?.daterange);
 	if (!range) return event.displayDate || "Dates to confirm";
 	const [start, end] = range;
+	if (isOpenEndDate(end)) return "From " + dayMonth.format(utcDate(start));
 	const endDate = dayMonth.format(utcDate(end));
 	if (endingSoonLabel(event, today)) return endDate;
 	if (isSentinelStartDate(start)) return endDate + " · End date";
@@ -235,6 +244,7 @@ export function dateStub(event, today = singaporeDate()) {
 	const range = eventDateRange(event?.daterange);
 	if (!range) return null;
 	const [start, end] = range;
+	if (isOpenEndDate(end)) return { label: start <= today ? "Since" : "From", main: dayMonth.format(utcDate(start)) };
 	const weekday = (key) => shortDay.format(utcDate(key)).split(" ")[0];
 	if (start === end) return { label: weekday(start), main: dayMonth.format(utcDate(start)) };
 	if (isSentinelStartDate(start) || start <= today) return { label: "Until", main: dayMonth.format(utcDate(end)) };
