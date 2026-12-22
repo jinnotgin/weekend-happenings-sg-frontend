@@ -18,6 +18,8 @@ if (posthogToken) {
 	const posthogHost = import.meta.env.VITE_POSTHOG_HOST?.trim();
 	posthog.init(posthogToken, {
 		...(posthogHost ? { api_host: posthogHost } : {}),
+		// api_host is a reverse proxy, so links and the toolbar need the real PostHog app URL.
+		ui_host: "https://us.posthog.com",
 		defaults: "2026-08-30",
 		logs: {
 			serviceName: "weekend-happenings-sg-frontend",
