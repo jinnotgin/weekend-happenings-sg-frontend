@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import VueFeather from "vue-feather";
+import posthog from "posthog-js";
 import {
 	installHintPlatform,
 	isAndroid,
@@ -93,6 +94,7 @@ function handleInstalled() {
 }
 
 function dismiss() {
+	posthog.capture("install_hint_dismissed", { platform: platform.value });
 	rememberInstallHintDismissed(storage());
 	visible.value = false;
 }
@@ -105,6 +107,7 @@ async function install() {
 	promptEvent.prompt();
 	const { outcome } = await promptEvent.userChoice;
 	// A "not now" from the browser dialog counts as a dismissal too.
+	posthog.capture("install_prompt_responded", { outcome });
 	if (outcome) rememberInstallHintDismissed(storage());
 }
 

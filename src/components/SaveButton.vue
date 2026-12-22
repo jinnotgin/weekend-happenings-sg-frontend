@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import VueFeather from "vue-feather";
+import posthog from "posthog-js";
 import { useSavedEventsStore } from "@/stores/savedEvents.js";
 import { savedGroup } from "@/utils/discovery.js";
 
@@ -15,7 +16,16 @@ const label = computed(() => canSave.value ? (isSaved.value ? "Saved" : "Save") 
 const handleClick = (event) => {
 	event.stopPropagation();
 	event.preventDefault();
-	if (canSave.value) savedEvents.toggle(props.event);
+	if (!canSave.value) return;
+	const wasSaved = isSaved.value;
+	savedEvents.toggle(props.event);
+	if (isSaved.value === wasSaved) return;
+	posthog.capture(wasSaved ? "event_unsaved" : "event_saved", {
+		event_id: props.event.id,
+		categories: props.event.category,
+		saved_count: savedEvents.count,
+		compact: props.compact,
+	});
 };
 </script>
 
